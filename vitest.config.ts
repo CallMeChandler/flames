@@ -23,6 +23,8 @@ const testEnv = {
   FEATURE_CHAT_IMAGES: "true",
   IMAGE_MODERATION_PROVIDER: "mock",
   FEATURE_GIFS: "true",
+  FEATURE_DOUBLE_DATES: "true",
+  FEATURE_MISSED_CONNECTIONS: "true",
   GIF_PROVIDER: "dev",
 };
 

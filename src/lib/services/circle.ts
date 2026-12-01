@@ -11,6 +11,7 @@ import { canSee, visibleUserIds } from "./visibility";
 import { miniProfiles, profileCards } from "./profile-dto";
 import { pairLockKey } from "./matches";
 import { moderateText } from "./spark";
+import { invalidateDoubleDates } from "./double-dates";
 
 // ───────────── Friend requests ─────────────
 
@@ -195,6 +196,7 @@ export async function removeFriend(userId: string, friendshipId: string) {
       where: { id: f.id },
       data: { status: "REMOVED", removedAt: new Date() },
     });
+    await invalidateDoubleDates(tx, { friendshipId: f.id });
     if (f.conversation) {
       await tx.conversationMember.updateMany({
         where: { conversationId: f.conversation.id },

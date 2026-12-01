@@ -4,6 +4,7 @@ import { drainOutbox } from "@/lib/notifications/outbox";
 import { archiveEndedHangouts } from "@/lib/services/hangouts";
 import { db } from "@/lib/db";
 import { cleanupAbandonedAttachments } from "@/lib/services/attachments";
+import { expireDoubleDates } from "@/lib/services/double-dates";
 
 /** Scheduled maintenance. Requires `Authorization: Bearer $CRON_SECRET`; disabled if unset. */
 export async function POST(req: NextRequest) {
@@ -26,9 +27,11 @@ export async function POST(req: NextRequest) {
     where: { windowStart: { lt: new Date(Date.now() - 2 * 86400_000) } },
   });
   const attachments = await cleanupAbandonedAttachments();
+  const doubleDates = await expireDoubleDates();
   return NextResponse.json({
     delivered,
     abandonedAttachments: attachments,
+    expiredDoubleDates: doubleDates,
     archived,
     expiredVerifications: expired.count,
     expiredSessions: sessions.count,

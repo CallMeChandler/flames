@@ -24,47 +24,49 @@ model User {
   sessions      Session[]
   accounts      Account[]
 
-  profile            Profile?
-  eligibility        Eligibility?
-  staffRole          StaffRole?
-  consents           Consent[]
-  modePreferences    ModePreference[]
-  photos             Photo[]
-  promptAnswers      PromptAnswer[]
-  interests          UserInterest[]
-  lifestyle          LifestylePreference[]
-  verificationSess   VerificationSession[]
-  likesSent          Like[]                @relation("LikeSender")
-  likesReceived      Like[]                @relation("LikeRecipient")
-  passesMade         Pass[]                @relation("PassActor")
-  passesReceived     Pass[]                @relation("PassTarget")
-  crushesMade        Crush[]               @relation("CrushActor")
-  crushesReceived    Crush[]               @relation("CrushTarget")
-  matchesLow         Match[]               @relation("MatchLow")
-  matchesHigh        Match[]               @relation("MatchHigh")
-  friendReqSent      FriendRequest[]       @relation("FriendReqSender")
-  friendReqReceived  FriendRequest[]       @relation("FriendReqRecipient")
-  friendshipsLow     Friendship[]          @relation("FriendLow")
-  friendshipsHigh    Friendship[]          @relation("FriendHigh")
-  memberships        ConversationMember[]
-  messages           Message[]
-  reactions          Reaction[]
-  attachments        Attachment[]
-  hostedHangouts     Hangout[]
-  hangoutMemberships HangoutMember[]
-  circlesCreated     Circle[]
-  circleMemberships  CircleMember[]         @relation("CircleMember")
-  circleInvitesSent  CircleMember[]         @relation("CircleInviter")
-  blocksMade         Block[]               @relation("BlockActor")
-  blocksReceived     Block[]               @relation("BlockTarget")
-  reportsMade        Report[]              @relation("ReportReporter")
-  reportsAgainst     Report[]              @relation("ReportTargetUser")
-  notifications      Notification[]
-  notificationPrefs  NotificationPreference?
-  pushSubscriptions  PushSubscription[]
-  dailySparks        DailySpark[]          @relation("DailySparkOwner")
-  appeals            Appeal[]
-  favoriteHotspots   ProfileHotspot[]
+  profile              Profile?
+  eligibility          Eligibility?
+  staffRole            StaffRole?
+  consents             Consent[]
+  modePreferences      ModePreference[]
+  photos               Photo[]
+  promptAnswers        PromptAnswer[]
+  interests            UserInterest[]
+  lifestyle            LifestylePreference[]
+  verificationSess     VerificationSession[]
+  likesSent            Like[]                  @relation("LikeSender")
+  likesReceived        Like[]                  @relation("LikeRecipient")
+  passesMade           Pass[]                  @relation("PassActor")
+  passesReceived       Pass[]                  @relation("PassTarget")
+  crushesMade          Crush[]                 @relation("CrushActor")
+  crushesReceived      Crush[]                 @relation("CrushTarget")
+  matchesLow           Match[]                 @relation("MatchLow")
+  matchesHigh          Match[]                 @relation("MatchHigh")
+  friendReqSent        FriendRequest[]         @relation("FriendReqSender")
+  friendReqReceived    FriendRequest[]         @relation("FriendReqRecipient")
+  friendshipsLow       Friendship[]            @relation("FriendLow")
+  friendshipsHigh      Friendship[]            @relation("FriendHigh")
+  memberships          ConversationMember[]
+  messages             Message[]
+  reactions            Reaction[]
+  attachments          Attachment[]
+  hostedHangouts       Hangout[]
+  hangoutMemberships   HangoutMember[]
+  circlesCreated       Circle[]
+  circleMemberships    CircleMember[]          @relation("CircleMember")
+  circleInvitesSent    CircleMember[]          @relation("CircleInviter")
+  doubleDatesOrganized DoubleDate[]            @relation("DoubleDateOrganizer")
+  doubleDateSeats      DoubleDateParticipant[]
+  blocksMade           Block[]                 @relation("BlockActor")
+  blocksReceived       Block[]                 @relation("BlockTarget")
+  reportsMade          Report[]                @relation("ReportReporter")
+  reportsAgainst       Report[]                @relation("ReportTargetUser")
+  notifications        Notification[]
+  notificationPrefs    NotificationPreference?
+  pushSubscriptions    PushSubscription[]
+  dailySparks          DailySpark[]            @relation("DailySparkOwner")
+  appeals              Appeal[]
+  favoriteHotspots     ProfileHotspot[]
 
   @@map("user")
 }
@@ -247,6 +249,7 @@ enum ConversationKind {
   FRIEND
   HANGOUT
   GROUP
+  DOUBLE_DATE
 }
 
 enum MemberStatus {
@@ -367,6 +370,7 @@ enum ConsentPurpose {
 }
 
 enum NotificationType {
+  DOUBLE_DATE
   NEW_LIKE
   NEW_MATCH
   NEW_MESSAGE
@@ -421,17 +425,17 @@ model Profile {
 /// reached (e.g. DEV_SELF_DECLARATION in demo mode, MANUAL_REVIEW by staff). Evidence is kept
 /// out of this table; see VerificationSession and AuditLog.
 model Eligibility {
-  userId        String                  @id
-  user          User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  ageStatus     EligibilityState        @default(NOT_STARTED)
-  ageMethod     String?
-  campusStatus  EligibilityState        @default(NOT_STARTED)
-  campusMethod  String?
-  photoStatus   PhotoVerificationStatus @default(NOT_STARTED)
-  verifiedAt    DateTime?
+  userId         String                  @id
+  user           User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ageStatus      EligibilityState        @default(NOT_STARTED)
+  ageMethod      String?
+  campusStatus   EligibilityState        @default(NOT_STARTED)
+  campusMethod   String?
+  photoStatus    PhotoVerificationStatus @default(NOT_STARTED)
+  verifiedAt     DateTime?
   photoExpiresAt DateTime?
-  policyVersion String                  @default("2026-12-v1")
-  updatedAt     DateTime                @updatedAt
+  policyVersion  String                  @default("2026-12-v1")
+  updatedAt      DateTime                @updatedAt
 
   @@map("eligibility")
 }
@@ -554,14 +558,14 @@ model UserInterest {
 }
 
 model LifestylePreference {
-  id               String              @id @default(uuid(7))
-  userId           String
-  user             User                @relation(fields: [userId], references: [id], onDelete: Cascade)
-  category         LifestyleCategory
-  value            String? // null = unknown / not provided
-  visibility       LifestyleVisibility @default(PRIVATE)
-  matchingConsent  Boolean             @default(false)
-  updatedAt        DateTime            @updatedAt
+  id              String              @id @default(uuid(7))
+  userId          String
+  user            User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category        LifestyleCategory
+  value           String? // null = unknown / not provided
+  visibility      LifestyleVisibility @default(PRIVATE)
+  matchingConsent Boolean             @default(false)
+  updatedAt       DateTime            @updatedAt
 
   @@unique([userId, category])
   @@map("lifestyle_preference")
@@ -714,20 +718,20 @@ model Friendship {
 }
 
 model Circle {
-  id          String           @id @default(uuid(7))
-  slug        String           @unique
-  name        String
-  description String
-  interestId  String?
-  interest    Interest?        @relation(fields: [interestId], references: [id], onDelete: SetNull)
-  visibility  CircleVisibility @default(OPEN)
-  createdById String
-  createdBy   User             @relation(fields: [createdById], references: [id], onDelete: Cascade)
-  isDemo      Boolean          @default(false)
-  createdAt   DateTime         @default(now())
+  id           String           @id @default(uuid(7))
+  slug         String           @unique
+  name         String
+  description  String
+  interestId   String?
+  interest     Interest?        @relation(fields: [interestId], references: [id], onDelete: SetNull)
+  visibility   CircleVisibility @default(OPEN)
+  createdById  String
+  createdBy    User             @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  isDemo       Boolean          @default(false)
+  createdAt    DateTime         @default(now())
   // Set by staff moderation. Removed circles disappear from listings and their chat closes.
-  removedAt   DateTime?
-  members     CircleMember[]
+  removedAt    DateTime?
+  members      CircleMember[]
   conversation Conversation?
 
   @@map("circle")
@@ -762,6 +766,8 @@ model Conversation {
   friendship    Friendship?          @relation(fields: [friendshipId], references: [id], onDelete: Cascade)
   hangoutId     String?              @unique
   hangout       Hangout?             @relation(fields: [hangoutId], references: [id], onDelete: Cascade)
+  doubleDateId  String?              @unique
+  doubleDate    DoubleDate?          @relation(fields: [doubleDateId], references: [id], onDelete: Cascade)
   circleId      String?              @unique
   circle        Circle?              @relation(fields: [circleId], references: [id], onDelete: Cascade)
   archivedAt    DateTime?
@@ -934,21 +940,21 @@ model Block {
 }
 
 model Report {
-  id           String           @id @default(uuid(7))
+  id           String             @id @default(uuid(7))
   reporterId   String
-  reporter     User             @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  reporter     User               @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
   targetType   ReportTargetType
   targetId     String
   targetUserId String?
-  targetUser   User?            @relation("ReportTargetUser", fields: [targetUserId], references: [id], onDelete: SetNull)
+  targetUser   User?              @relation("ReportTargetUser", fields: [targetUserId], references: [id], onDelete: SetNull)
   reason       ReportReason
   details      String?
   // Only evidence the reporter explicitly selected (e.g. message ids + snapshot of their text).
-  evidence     Json             @default("[]")
-  status       ReportStatus     @default(OPEN)
+  evidence     Json               @default("[]")
+  status       ReportStatus       @default(OPEN)
   assignedToId String?
   resolution   String?
-  createdAt    DateTime         @default(now())
+  createdAt    DateTime           @default(now())
   resolvedAt   DateTime?
   actions      ModerationAction[]
 
@@ -1081,4 +1087,66 @@ model DevEmail {
   createdAt DateTime @default(now())
 
   @@map("dev_email")
+}
+
+// ───────────────────────────── Double Dates (feature-flagged) ─────────────────────────────
+// Two existing Spark matches who are connected through a Circle friendship. All four people
+// must accept; partners don't learn who the other pair is until everyone has.
+
+enum DoubleDateStatus {
+  PROPOSED
+  CONFIRMED
+  DECLINED
+  CANCELLED
+  EXPIRED
+}
+
+enum DoubleDateRole {
+  ORGANIZER
+  ORGANIZER_PARTNER
+  FRIEND
+  FRIEND_PARTNER
+}
+
+enum DoubleDateResponse {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+model DoubleDate {
+  id               String                  @id @default(uuid(7))
+  organizerId      String
+  organizer        User                    @relation("DoubleDateOrganizer", fields: [organizerId], references: [id], onDelete: Cascade)
+  organizerMatchId String
+  friendshipId     String
+  friendMatchId    String?
+  hotspotId        String?
+  note             String?
+  status           DoubleDateStatus        @default(PROPOSED)
+  createdAt        DateTime                @default(now())
+  expiresAt        DateTime
+  confirmedAt      DateTime?
+  closedAt         DateTime?
+  participants     DoubleDateParticipant[]
+  conversation     Conversation?
+
+  @@index([status, expiresAt])
+  @@map("double_date")
+}
+
+model DoubleDateParticipant {
+  id           String             @id @default(uuid(7))
+  doubleDateId String
+  doubleDate   DoubleDate         @relation(fields: [doubleDateId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role         DoubleDateRole
+  response     DoubleDateResponse @default(PENDING)
+  respondedAt  DateTime?
+
+  @@unique([doubleDateId, userId])
+  @@unique([doubleDateId, role])
+  @@index([userId, response])
+  @@map("double_date_participant")
 }

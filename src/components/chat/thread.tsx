@@ -15,6 +15,7 @@ import { DemoBadge } from "@/components/ui/chip";
 import { onRealtime } from "@/components/shell/realtime";
 import { cn } from "@/components/ui/cn";
 import { MESSAGE_MAX } from "@/lib/validation/domain";
+import { PlanDoubleDate } from "@/components/dating/double-date";
 
 type Msg = {
   id: string;
@@ -30,10 +31,12 @@ type Msg = {
   gif: { id: string; url: string } | null;
   attachments: { id: string; url: string; width: number | null; height: number | null }[];
 };
-type Flags = { flags: { chatImages?: boolean; gifs?: boolean; gifProvider?: string } };
+type Flags = {
+  flags: { chatImages?: boolean; gifs?: boolean; gifProvider?: string; doubleDates?: boolean };
+};
 type Detail = {
   id: string;
-  kind: "DATING" | "FRIEND" | "HANGOUT" | "GROUP";
+  kind: "DATING" | "FRIEND" | "HANGOUT" | "GROUP" | "DOUBLE_DATE";
   archived: boolean;
   muted: boolean;
   groupName: string | null;
@@ -41,6 +44,7 @@ type Detail = {
   friendshipId?: string;
   hangoutId?: string;
   circleId?: string;
+  doubleDateId?: string;
   members: {
     userId: string;
     displayName: string;
@@ -83,7 +87,13 @@ export function ChatThread({ id }: { id: string }) {
   const [replyTo, setReplyTo] = useState<Msg | null>(null);
   const [picker, setPicker] = useState<string | null>(null);
   const [typing, setTyping] = useState<string | null>(null);
-  const [report, setReport] = useState<{ messageIds: string[] } | null>(null);
+  const [report, setReport] = useState<{
+    userId: string;
+    name: string;
+    messageIds: string[];
+  } | null>(null);
+  const [pickReport, setPickReport] = useState(false);
+  const [planDD, setPlanDD] = useState(false);
   const [ideas, setIdeas] = useState(false);
   const [gifOpen, setGifOpen] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -107,7 +117,10 @@ export function ChatThread({ id }: { id: string }) {
     [detail.data],
   );
   const other = detail.data?.members.find((m) => !m.isMe);
-  const group = detail.data?.kind === "HANGOUT" || detail.data?.kind === "GROUP";
+  const group =
+    detail.data?.kind === "HANGOUT" ||
+    detail.data?.kind === "GROUP" ||
+    detail.data?.kind === "DOUBLE_DATE";
   const lastMine = [...all].reverse().find((m) => m.mine);
   const seen =
     !group &&
@@ -204,6 +217,17 @@ export function ChatThread({ id }: { id: string }) {
     });
   }
 
+  function reportMember(userId: string, name: string) {
+    setReport({
+      userId,
+      name,
+      messageIds: all
+        .filter((m) => m.senderId === userId)
+        .slice(-5)
+        .map((m) => m.id),
+    });
+  }
+
   async function react(m: Msg, emoji: string) {
     setPicker(null);
     await api(`/api/conversations/${id}/reactions`, { body: { messageId: m.id, emoji } }).catch(
@@ -219,13 +243,17 @@ export function ChatThread({ id }: { id: string }) {
         ? "Unmatch? The chat closes for both of you."
         : d.kind === "FRIEND"
           ? "Remove friend? The chat closes for both of you."
-          : "Leave this group?";
+          : d.kind === "DOUBLE_DATE"
+            ? "Call off this double date? The chat closes for all four of you."
+            : "Leave this group?";
     if (!confirm(msg)) return;
     try {
       if (d.kind === "DATING") await api(`/api/matches/${d.matchId}/unmatch`, { body: {} });
       else if (d.kind === "FRIEND")
         await api(`/api/friends/${d.friendshipId}`, { method: "DELETE" });
       else if (d.kind === "HANGOUT") await api(`/api/hangouts/${d.hangoutId}/leave`, { body: {} });
+      else if (d.kind === "DOUBLE_DATE")
+        await api(`/api/double-dates/${d.doubleDateId}/cancel`, { body: {} });
       else await api(`/api/circles/${d.circleId}/leave`, { body: {} });
       qc.invalidateQueries({ queryKey: ["conversations"] });
       router.replace("/chats");
@@ -282,7 +310,7 @@ export function ChatThread({ id }: { id: string }) {
             {typing
               ? `${typing} is typing…`
               : group
-                ? `${d?.kind === "HANGOUT" ? "Hangout" : "Circle"} · ${d?.members.length ?? 0} members`
+                ? `${d?.kind === "HANGOUT" ? "Hangout" : d?.kind === "DOUBLE_DATE" ? "Spark" : "Circle"} · ${d?.members.length ?? 0} members`
                 : d?.kind === "DATING"
                   ? "Spark match"
                   : "Friend"}
@@ -306,19 +334,16 @@ export function ChatThread({ id }: { id: string }) {
                 {d.kind === "DATING" ? (
                   <MenuItem onSelect={() => setIdeas(true)}>Date ideas</MenuItem>
                 ) : null}
+                {d.kind === "DATING" && flags.doubleDates ? (
+                  <MenuItem onSelect={() => setPlanDD(true)}>Plan a double date</MenuItem>
+                ) : null}
                 {!group && other ? (
-                  <MenuItem
-                    onSelect={() =>
-                      setReport({
-                        messageIds: all
-                          .filter((m) => !m.mine)
-                          .slice(-5)
-                          .map((m) => m.id),
-                      })
-                    }
-                  >
+                  <MenuItem onSelect={() => reportMember(other.userId, other.displayName)}>
                     Report {other.displayName}
                   </MenuItem>
+                ) : null}
+                {group ? (
+                  <MenuItem onSelect={() => setPickReport(true)}>Report a member</MenuItem>
                 ) : null}
                 {d.kind === "HANGOUT" ? (
                   <MenuItem onSelect={() => router.push(`/hangouts/${d.hangoutId}`)}>
@@ -330,7 +355,9 @@ export function ChatThread({ id }: { id: string }) {
                     ? "Unmatch"
                     : d.kind === "FRIEND"
                       ? "Remove friend"
-                      : "Leave"}
+                      : d.kind === "DOUBLE_DATE"
+                        ? "Call off double date"
+                        : "Leave"}
                 </MenuItem>
               </DropdownMenu.Content>
             </DropdownMenu.Portal>
@@ -550,16 +577,46 @@ export function ChatThread({ id }: { id: string }) {
       {d?.kind === "DATING" && d.matchId ? (
         <DateIdeas open={ideas} onOpenChange={setIdeas} matchId={d.matchId} />
       ) : null}
-      {other ? (
+      {report ? (
         <ReportSheet
-          open={!!report}
+          open
           onOpenChange={(o) => !o && setReport(null)}
           targetType="USER"
-          targetId={other.userId}
-          name={other.displayName}
-          evidenceMessageIds={report?.messageIds ?? []}
-          onDone={() => router.replace("/chats")}
+          targetId={report.userId}
+          name={report.name}
+          evidenceMessageIds={report.messageIds}
+          onDone={() => (group ? setReport(null) : router.replace("/chats"))}
         />
+      ) : null}
+      {group && d ? (
+        <Sheet
+          open={pickReport}
+          onOpenChange={setPickReport}
+          title="Report a member"
+          description="Their recent messages here are included as evidence. They won't know who reported them."
+        >
+          <ul className="space-y-2">
+            {d.members
+              .filter((m) => !m.isMe)
+              .map((m) => (
+                <li key={m.userId}>
+                  <button
+                    type="button"
+                    className="tap bg-surface ring-line hover:bg-surface-2 w-full rounded-2xl px-4 text-left font-medium ring-1"
+                    onClick={() => {
+                      setPickReport(false);
+                      reportMember(m.userId, m.displayName);
+                    }}
+                  >
+                    {m.displayName}
+                  </button>
+                </li>
+              ))}
+          </ul>
+        </Sheet>
+      ) : null}
+      {d?.kind === "DATING" && d.matchId && flags.doubleDates ? (
+        <PlanDoubleDate open={planDD} onOpenChange={setPlanDD} matchId={d.matchId} />
       ) : null}
     </div>
   );

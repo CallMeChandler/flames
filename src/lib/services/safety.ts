@@ -8,6 +8,7 @@ import { audit } from "@/lib/audit";
 import { enqueue, kickOutbox } from "@/lib/notifications/outbox";
 import { REPORT_REASONS } from "@/lib/validation/domain";
 import { miniProfiles } from "./profile-dto";
+import { invalidateDoubleDates } from "./double-dates";
 
 /**
  * Block: immediate and cross-mode. Stops discovery both ways, closes 1:1 chats, invalidates
@@ -32,6 +33,7 @@ export async function blockUser(actorId: string, raw: unknown) {
       create: { actorId, targetId },
       update: {},
     });
+    await invalidateDoubleDates(tx, { users: [actorId, targetId] });
     await tx.like.updateMany({
       where: { status: "PENDING", ...pair },
       data: { status: "INVALIDATED" },

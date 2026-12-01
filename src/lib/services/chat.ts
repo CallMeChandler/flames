@@ -91,7 +91,9 @@ export async function listConversations(userId: string) {
             ? (c.hangout?.title ?? "Hangout")
             : c.kind === "GROUP"
               ? (c.circle?.name ?? "Group")
-              : (other?.displayName ?? ""),
+              : c.kind === "DOUBLE_DATE"
+                ? "Double date"
+                : (other?.displayName ?? ""),
         photoUrl: other?.photoUrl ?? null,
         archived: !!c.archivedAt,
         muted: !!m.mutedUntil && m.mutedUntil > new Date(),
@@ -133,7 +135,9 @@ export async function conversationDetail(userId: string, conversationId: string)
         ? { friendshipId: c.friendshipId }
         : c.kind === "HANGOUT"
           ? { hangoutId: c.hangoutId }
-          : { circleId: c.circleId };
+          : c.kind === "DOUBLE_DATE"
+            ? { doubleDateId: c.doubleDateId }
+            : { circleId: c.circleId };
   const meReceipts = m.readReceipts;
   const groupName =
     c.kind === "HANGOUT" && c.hangoutId
@@ -145,7 +149,7 @@ export async function conversationDetail(userId: string, conversationId: string)
   return {
     id: c.id,
     kind: c.kind,
-    groupName: groupName ?? null,
+    groupName: c.kind === "DOUBLE_DATE" ? "Double date" : (groupName ?? null),
     archived: !!c.archivedAt,
     muted: !!m.mutedUntil && m.mutedUntil > new Date(),
     ...extra,
@@ -295,10 +299,15 @@ export async function assertCanWrite(
     matchId: string | null;
     friendshipId: string | null;
     hangoutId: string | null;
+    doubleDateId?: string | null;
     archivedAt: Date | null;
   },
 ) {
   if (c.archivedAt) throw new AppError("FORBIDDEN", "This conversation is closed");
+  if (c.kind === "DOUBLE_DATE") {
+    const d = await tx.doubleDate.findUnique({ where: { id: c.doubleDateId! } });
+    if (d?.status !== "CONFIRMED") throw new AppError("FORBIDDEN", "This conversation is closed");
+  }
   const others = await tx.conversationMember.findMany({
     where: { conversationId: c.id, status: "ACTIVE", userId: { not: userId } },
     select: { userId: true },

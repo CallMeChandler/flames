@@ -14,6 +14,7 @@ const CATEGORY: Record<
   FRIEND_ACCEPTED: "friends",
   HANGOUT_UPDATE: "hangouts",
   CIRCLE_INVITE: "friends",
+  DOUBLE_DATE: "matches",
   VERIFICATION_UPDATE: null,
   SAFETY: null,
 };
@@ -56,6 +57,7 @@ export const GENERIC_COPY: Record<NotificationType, string> = {
   FRIEND_ACCEPTED: "A friend request was accepted",
   HANGOUT_UPDATE: "There's an update to one of your hangouts",
   CIRCLE_INVITE: "You've been invited to a circle",
+  DOUBLE_DATE: "There's an update about a double date",
   VERIFICATION_UPDATE: "There's an update about your verification",
   SAFETY: "There's an update about your account",
 };

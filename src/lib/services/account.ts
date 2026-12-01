@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { AppError } from "@/lib/http/errors";
 import { audit } from "@/lib/audit";
 import { storage } from "@/lib/storage";
+import { invalidateDoubleDates } from "./double-dates";
 
 export async function setAccountPaused(userId: string, paused: boolean) {
   const p = await db.profile.findUnique({ where: { userId } });
@@ -216,6 +217,7 @@ export async function deleteAccount(userId: string, confirm: string) {
       .catch(() => {});
   const mediaAfter: string[] = [];
   await db.$transaction(async (tx) => {
+    await invalidateDoubleDates(tx, { userId });
     await tx.message.updateMany({
       where: { senderId: userId },
       data: { body: "", deletedAt: new Date() },

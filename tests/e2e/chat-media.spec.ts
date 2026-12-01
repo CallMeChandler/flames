@@ -25,6 +25,9 @@ test("member sends a GIF and a photo in a circle chat; a flagged photo is refuse
   await page.goto("/chats");
   await page.getByRole("link", { name: /Board Game Table/ }).click();
   const log = page.getByRole("log", { name: "Messages" });
+  // Wait for history to load (the loading skeleton has role=status) before counting images.
+  await page.waitForLoadState("networkidle");
+  await expect(log.getByRole("status")).toHaveCount(0);
   const before = await log.locator("img").count();
 
   await page.getByRole("button", { name: "Send a GIF" }).click();

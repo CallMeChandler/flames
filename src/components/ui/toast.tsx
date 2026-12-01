@@ -35,7 +35,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   ●
                 </span>
               ) : t.tone === "success" ? (
-                <span aria-hidden className="text-peach mr-1.5">
+                <span aria-hidden className="text-peach mr-1.5 dark:text-[#95480a]">
                   ●
                 </span>
               ) : null}

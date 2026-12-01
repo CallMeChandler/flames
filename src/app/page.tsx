@@ -61,7 +61,7 @@ export default function Landing() {
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
               href="/sign-in"
-              className="bg-coral inline-flex h-14 items-center rounded-[20px] px-7 text-base font-semibold text-white shadow-[0_10px_30px_-10px_var(--coral)] transition hover:brightness-105"
+              className="bg-coral-fill text-on-accent inline-flex h-14 items-center rounded-[20px] px-7 text-base font-semibold shadow-[0_10px_30px_-10px_var(--coral)] transition hover:brightness-105"
             >
               Get started
             </Link>

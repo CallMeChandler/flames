@@ -273,7 +273,7 @@ export function DoubleDateCard({ d }: { d: DoubleDateItem }) {
         {d.conversationId ? (
           <Link
             href={`/chats/${d.conversationId}`}
-            className="tap bg-coral text-on-accent inline-flex items-center rounded-xl px-3.5 text-sm font-medium"
+            className="tap bg-coral-fill text-on-accent inline-flex items-center rounded-xl px-3.5 text-sm font-medium"
           >
             Open group chat
           </Link>

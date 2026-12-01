@@ -28,7 +28,7 @@ export default function Admin() {
   const [tab, setTab] = useState<Tab>("overview");
   return (
     <div className="grid min-h-dvh md:grid-cols-[240px_1fr]">
-      <aside className="border-line bg-surface border-b p-5 md:border-r md:border-b-0">
+      <aside className="border-line bg-surface min-w-0 border-b p-5 md:border-r md:border-b-0">
         <Link href="/app">
           <Logo size={24} />
         </Link>
@@ -42,7 +42,7 @@ export default function Admin() {
               onClick={() => setTab(k)}
               aria-current={tab === k ? "page" : undefined}
               className={cn(
-                "tap rounded-xl px-3 text-left text-sm font-medium whitespace-nowrap",
+                "min-h-11 shrink-0 rounded-xl px-3 text-left text-sm font-medium whitespace-nowrap",
                 tab === k ? "bg-ink text-bg" : "hover:bg-surface-2",
               )}
             >
@@ -530,44 +530,46 @@ function Eligibility() {
       ) : !q.data?.items.length ? (
         <EmptyState title="No pending eligibility" />
       ) : (
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="text-ink-3 text-left">
-              <th className="py-2">Member</th>
-              <th>Age</th>
-              <th>Campus</th>
-            </tr>
-          </thead>
-          <tbody>
-            {q.data.items.map((r) => (
-              <tr key={r.userId} className="border-line border-t">
-                <td className="py-3">
-                  {r.displayName} {r.isDemo ? <DemoBadge /> : null}
-                </td>
-                {(["age", "campus"] as const).map((f) => (
-                  <td key={f}>
-                    {r[f] === "PENDING" ? (
-                      <span className="flex gap-1">
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          onClick={() => decide(r.userId, f, "DENIED")}
-                        >
-                          Deny
-                        </Button>
-                        <Button size="sm" onClick={() => decide(r.userId, f, "APPROVED")}>
-                          Approve
-                        </Button>
-                      </span>
-                    ) : (
-                      r[f]
-                    )}
-                  </td>
-                ))}
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Scrollable table">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-ink-3 text-left">
+                <th className="py-2">Member</th>
+                <th>Age</th>
+                <th>Campus</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {q.data.items.map((r) => (
+                <tr key={r.userId} className="border-line border-t">
+                  <td className="py-3">
+                    {r.displayName} {r.isDemo ? <DemoBadge /> : null}
+                  </td>
+                  {(["age", "campus"] as const).map((f) => (
+                    <td key={f}>
+                      {r[f] === "PENDING" ? (
+                        <span className="flex gap-1">
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => decide(r.userId, f, "DENIED")}
+                          >
+                            Deny
+                          </Button>
+                          <Button size="sm" onClick={() => decide(r.userId, f, "APPROVED")}>
+                            Approve
+                          </Button>
+                        </span>
+                      ) : (
+                        r[f]
+                      )}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </>
   );
@@ -831,28 +833,32 @@ function Audit() {
       {q.error ? (
         <ErrorState error={q.error} />
       ) : (
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="text-ink-3 text-left">
-              <th className="py-2">When</th>
-              <th>Actor</th>
-              <th>Action</th>
-              <th>Target</th>
-            </tr>
-          </thead>
-          <tbody>
-            {q.data?.items.map((a) => (
-              <tr key={a.id} className="border-line border-t">
-                <td className="py-2 whitespace-nowrap">{new Date(a.createdAt).toLocaleString()}</td>
-                <td className="font-mono text-xs">{a.actorId?.slice(0, 8) ?? "system"}</td>
-                <td>{a.action}</td>
-                <td className="font-mono text-xs">
-                  {a.targetType}:{a.targetId?.slice(0, 8) ?? "—"}
-                </td>
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Scrollable table">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-ink-3 text-left">
+                <th className="py-2">When</th>
+                <th>Actor</th>
+                <th>Action</th>
+                <th>Target</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {q.data?.items.map((a) => (
+                <tr key={a.id} className="border-line border-t">
+                  <td className="py-2 whitespace-nowrap">
+                    {new Date(a.createdAt).toLocaleString()}
+                  </td>
+                  <td className="font-mono text-xs">{a.actorId?.slice(0, 8) ?? "system"}</td>
+                  <td>{a.action}</td>
+                  <td className="font-mono text-xs">
+                    {a.targetType}:{a.targetId?.slice(0, 8) ?? "—"}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </>
   );

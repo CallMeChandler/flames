@@ -66,7 +66,7 @@ export default function ChatsPage() {
             >
               Double dates
               {ddPending ? (
-                <span className="bg-coral text-on-accent grid min-w-5 place-items-center rounded-full px-1.5 text-xs">
+                <span className="bg-coral-fill text-on-accent grid min-w-5 place-items-center rounded-full px-1.5 text-xs">
                   <span className="sr-only">, </span>
                   {ddPending}
                   <span className="sr-only"> waiting for you</span>
@@ -141,7 +141,7 @@ export default function ChatsPage() {
                         </span>
                       ) : null}
                       {c.unread ? (
-                        <span className="bg-coral ml-auto grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-bold text-white">
+                        <span className="bg-coral-fill text-on-accent ml-auto grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-bold">
                           {c.unread}
                         </span>
                       ) : null}

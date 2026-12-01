@@ -434,7 +434,7 @@ export function ChatThread({ id }: { id: string }) {
             <li key={p.clientMessageId} className="flex flex-col items-end">
               <div
                 className={cn(
-                  "bg-coral max-w-[80%] rounded-[20px] rounded-br-md px-4 py-2.5 text-[15px] text-white",
+                  "bg-coral-fill text-on-accent max-w-[80%] rounded-[20px] rounded-br-md px-4 py-2.5 text-[15px]",
                   p.status === "sending" && "opacity-70",
                 )}
               >
@@ -679,7 +679,7 @@ function Bubble({
               : cn(
                   "rounded-[20px] px-4 py-2.5",
                   m.mine
-                    ? "bg-coral rounded-br-md text-white"
+                    ? "bg-coral-fill text-on-accent rounded-br-md"
                     : "bg-surface ring-line rounded-bl-md ring-1",
                 ),
             m.deleted && "italic opacity-60",
@@ -689,7 +689,7 @@ function Bubble({
             <span
               className={cn(
                 "mb-1 block border-l-2 pl-2 text-xs",
-                m.mine ? "border-white/60 text-white/80" : "border-line-strong text-ink-3",
+                m.mine ? "border-on-accent/60 text-on-accent/85" : "border-line-strong text-ink-3",
               )}
             >
               {m.replyTo.body}

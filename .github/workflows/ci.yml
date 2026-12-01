@@ -35,14 +35,19 @@ jobs:
 
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     needs: verify
     env:
+      CI: "true"
       DEMO_MODE: "true"
       DATABASE_URL: postgresql://flames:flames-local-only@127.0.0.1:54329/flames_dev
       BETTER_AUTH_SECRET: ci-only-secret-ci-only-secret-ci-only-1234
       STORAGE_SIGNING_SECRET: ci-only-signing-ci-only-signing-ci-only-12
       ENABLE_CANNABIS_PREFERENCES: "false"
+      FEATURE_CHAT_IMAGES: "true"
+      FEATURE_GIFS: "true"
+      FEATURE_DOUBLE_DATES: "true"
+      FEATURE_MISSED_CONNECTIONS: "true"
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -51,7 +56,25 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: (pnpm db:start &) && sleep 15
-      - run: pnpm db:deploy && pnpm db:seed
+      - run: pnpm exec prisma generate
+      - name: Install browsers (Chromium + WebKit for iOS Safari coverage)
+        run: pnpm exec playwright install --with-deps chromium webkit
+      - name: Start local PostgreSQL and wait until it accepts connections
+        run: |
+          nohup pnpm db:start > /tmp/pg.log 2>&1 &
+          timeout 120 bash -c 'until (echo > /dev/tcp/127.0.0.1/54329) 2>/dev/null; do sleep 1; done'
+          sleep 2
+      - run: pnpm db:deploy
+      - run: pnpm db:seed
       - run: pnpm test:e2e
+      - name: Database log
+        if: failure()
+        run: cat /tmp/pg.log || true
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            test-results
+            playwright-report
+          retention-days: 7

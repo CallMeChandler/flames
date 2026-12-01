@@ -51,7 +51,7 @@ export default function GamePage() {
               }}
               className={cn(
                 "display grid size-12 place-items-center rounded-2xl text-2xl font-semibold",
-                win ? "bg-coral text-white" : "bg-surface ring-line ring-1",
+                win ? "bg-coral-fill text-on-accent" : "bg-surface ring-line ring-1",
                 out && "line-through",
               )}
             >

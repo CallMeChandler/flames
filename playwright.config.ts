@@ -27,7 +27,16 @@ export default defineConfig({
         viewport: { width: 375, height: 760 },
       },
     },
-    { name: "desktop", use: { ...devices["Desktop Chrome"] }, testMatch: /smoke\.spec\.ts/ },
+    {
+      name: "desktop",
+      use: { ...devices["Desktop Chrome"] },
+      testMatch: /(smoke|a11y)\.spec\.ts/,
+    },
+    // iOS Safari engine. Runs in CI (Ubuntu); WebKit needs Ubuntu system libraries, so it's
+    // opt-in locally with E2E_WEBKIT=1.
+    ...(process.env.CI || process.env.E2E_WEBKIT
+      ? [{ name: "webkit-iphone", use: { ...devices["iPhone 13"] } }]
+      : []),
   ],
   webServer: EXTERNAL
     ? undefined

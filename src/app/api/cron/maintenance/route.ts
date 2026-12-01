@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { cleanupAbandonedAttachments } from "@/lib/services/attachments";
 import { expireDoubleDates } from "@/lib/services/double-dates";
 import { expireMissedConnections } from "@/lib/services/missed-connections";
+import { runRetention } from "@/lib/services/retention";
 
 /** Scheduled maintenance. Requires `Authorization: Bearer $CRON_SECRET`; disabled if unset. */
 export async function POST(req: NextRequest) {
@@ -30,11 +31,13 @@ export async function POST(req: NextRequest) {
   const attachments = await cleanupAbandonedAttachments();
   const doubleDates = await expireDoubleDates();
   const missed = await expireMissedConnections();
+  const retention = await runRetention();
   return NextResponse.json({
     delivered,
     abandonedAttachments: attachments,
     expiredDoubleDates: doubleDates,
     expiredMissedConnections: missed,
+    retention,
     archived,
     expiredVerifications: expired.count,
     expiredSessions: sessions.count,

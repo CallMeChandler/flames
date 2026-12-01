@@ -10,6 +10,13 @@ const optionalString = z
   .optional()
   .transform((v) => (v && v.trim().length > 0 ? v.trim() : undefined));
 
+/** Blank/unset → undefined (keep forever); otherwise an integer number of days ≥ min. */
+const days = (min: number) =>
+  z.preprocess(
+    (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+    z.coerce.number().int().min(min).optional(),
+  );
+
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   DEMO_MODE: bool,
@@ -57,6 +64,14 @@ const schema = z.object({
   GIF_PROVIDER: z.enum(["dev", "giphy"]).default("dev"),
   GIPHY_API_KEY: optionalString,
   GIF_CONTENT_RATING: z.enum(["g", "pg"]).default("g"),
+  // Retention (days). Unset = keep. The schedule is an owner/legal decision (see DECISIONS.md);
+  // these switches only make an agreed schedule enforceable by the maintenance cron.
+  RETENTION_NOTIFICATIONS_DAYS: days(7),
+  RETENTION_CLOSED_CHAT_DAYS: days(7),
+  RETENTION_ENDED_HANGOUT_CHAT_DAYS: days(7),
+  RETENTION_RESOLVED_REPORT_EVIDENCE_DAYS: days(30),
+  RETENTION_AUDIT_LOG_DAYS: days(180),
+  RETENTION_VERIFICATION_SESSION_DAYS: days(1),
   CRUSH_MAX_ACTIVE: z.coerce.number().int().min(1).max(20).default(5),
 });
 

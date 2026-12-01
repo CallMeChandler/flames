@@ -8,7 +8,14 @@ import { expireDoubleDates } from "@/lib/services/double-dates";
 import { expireMissedConnections } from "@/lib/services/missed-connections";
 import { runRetention } from "@/lib/services/retention";
 
-/** Scheduled maintenance. Requires `Authorization: Bearer $CRON_SECRET`; disabled if unset. */
+/**
+ * Scheduled maintenance. Requires `Authorization: Bearer $CRON_SECRET`; disabled (404) if unset.
+ * GET is what Vercel Cron sends (with that header); POST is for other schedulers and curl.
+ */
+export async function GET(req: NextRequest) {
+  return POST(req);
+}
+
 export async function POST(req: NextRequest) {
   const secret = process.env.CRON_SECRET;
   const got = req.headers.get("authorization")?.replace(/^Bearer /, "") ?? "";

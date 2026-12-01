@@ -1,0 +1,51 @@
+# Deployment guide
+
+> **Status: not deployed.** Nothing in this guide has been run against real services yet. Each provider step needs the owner to confirm which account to use before it is set up (see `docs/DECISIONS.md`). Production deliberately refuses to start until the configuration below is complete and real, and community access stays closed until `LAUNCH_ELIGIBILITY_APPROVED=true`.
+
+## 1. Environments
+
+| Environment | Database | Providers | Purpose |
+|---|---|---|---|
+| Local | embedded PostgreSQL (`pnpm db:start`) | dev/mock/local substitutes, `DEMO_MODE=true` | development, tests, demos with synthetic data |
+| Preview / staging | Neon **branch** (never the production branch) | real providers on separate staging resources (separate R2 bucket, Ably app, email sender) | testing real adapters on real devices |
+| Production | Neon production branch | real providers only | real students, after launch blockers are cleared |
+
+Keep secrets separate per environment. Never point a preview deployment at the production database or bucket.
+
+## 2. Provider setup order (each needs account confirmation first)
+
+1. **Neon**: create a project and a `staging` branch. Copy the **pooled** connection string into `DATABASE_URL` and the **direct** one into `DIRECT_URL`. Use `DB_DRIVER=neon` on serverless hosts.
+2. **Migrations**: run `pnpm db:deploy` against `DIRECT_URL` from a trusted machine or a CI release step. Never run `prisma migrate dev` or `db push` against Neon.
+3. **Cloudflare R2**: create a private bucket with no public access. Make an API token scoped to that bucket only. Set the `R2_*` variables, then add the bucket's endpoint to the CSP `img-src`/`connect-src` if it differs from the default in `src/proxy.ts`. Add a CORS rule allowing `PUT` from `APP_URL` only.
+4. **Email**: use Resend (or swap the adapter) with a verified sending domain. Set `EMAIL_PROVIDER=resend`, `EMAIL_PROVIDER_API_KEY` and `EMAIL_FROM`.
+5. **Ably**: create one app per environment. The server key goes in `ABLY_API_KEY`; clients only ever receive short-lived subscribe-only tokens.
+6. **AWS** (verification, and image moderation if chat photos are enabled): follow the outline in `README.md` → "AWS setup outline". Add `rekognition:DetectModerationLabels` to the server role if `FEATURE_CHAT_IMAGES=true`.
+7. **Web Push**: generate production VAPID keys once (`node -e "console.log(require('web-push').generateVAPIDKeys())"`). Changing them later invalidates every subscription.
+8. **GIFs** (optional): needs a privacy-reviewed provider. The GIPHY adapter is built; set `GIF_PROVIDER=giphy` and `GIPHY_API_KEY`.
+
+## 3. Hosting (Vercel, proposed default)
+
+- Framework preset: Next.js. Install command: `pnpm install --frozen-lockfile`. Build: `pnpm build`.
+- Set every variable from `.env.example` in the project settings, scoped per environment.
+- `vercel.json` schedules `GET /api/cron/maintenance` every 15 minutes. Vercel sends `Authorization: Bearer $CRON_SECRET` automatically when `CRON_SECRET` is set. On a plan with daily-only crons, outbox delivery still happens inline after each request; the cron is the safety net for retries, expiry, archiving and retention.
+- The in-process dev realtime (`REALTIME_PROVIDER=dev`) does not work across serverless instances. Production must use Ably, and the config check enforces this.
+
+## 4. First production boot checklist
+
+- [ ] `NODE_ENV=production`, `DEMO_MODE=false`; the app refuses to boot otherwise.
+- [ ] `BETTER_AUTH_SECRET`, `STORAGE_SIGNING_SECRET` and `CRON_SECRET` are fresh random values (32+ characters) unique to production.
+- [ ] `APP_URL` and `BETTER_AUTH_URL` are the real HTTPS origin.
+- [ ] `ELIGIBILITY_PROVIDER=manual_review` (or an approved process) and `LAUNCH_ELIGIBILITY_APPROVED=false` until the owner signs off.
+- [ ] `pnpm db:deploy` has been run; do **not** run `pnpm db:seed` (it refuses outside demo mode).
+- [ ] The first admin has been created: they sign in once, then an operator runs `pnpm staff grant <email> ADMIN` with production `DIRECT_URL` (there is no web route for this by design).
+- [ ] Feature flags are reviewed: `ENABLE_CANNABIS_PREFERENCES`, `FEATURE_CHAT_IMAGES`, `FEATURE_GIFS`, `FEATURE_DOUBLE_DATES` and `FEATURE_MISSED_CONNECTIONS` stay **off** until each has its review.
+- [ ] Retention periods (`RETENTION_*`) are set to the agreed schedule.
+- [ ] CSP checked in the browser console on real devices (AWS liveness, R2 and Ably endpoints).
+- [ ] Real-device tests recorded in `docs/BUILD_STATUS.md` (iOS Safari, Android Chrome, installed PWA).
+
+## 5. Releasing changes
+
+1. Open a PR. CI runs lint, typecheck, unit and integration tests, build, then E2E (Chromium + WebKit).
+2. If the PR has a migration, read the SQL. Migrations must be **additive / backward compatible** (see `docs/RUNBOOK.md` → expand/contract) because the previous app version keeps running during rollout.
+3. Apply migrations (`pnpm db:deploy` against `DIRECT_URL`) **before** promoting the new app version.
+4. Promote and watch the error rate and the report queue. Roll back using the runbook if needed.

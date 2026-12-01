@@ -15,6 +15,7 @@ const TABS = [
   ["overview", "Overview"],
   ["reports", "Report queue"],
   ["photos", "Photo review"],
+  ["missed", "Missed connections"],
   ["eligibility", "Eligibility"],
   ["users", "User lookup"],
   ["appeals", "Appeals"],
@@ -58,6 +59,7 @@ export default function Admin() {
         {tab === "overview" && <Overview />}
         {tab === "reports" && <Reports />}
         {tab === "photos" && <Photos />}
+        {tab === "missed" && <Missed />}
         {tab === "eligibility" && <Eligibility />}
         {tab === "users" && <Users />}
         {tab === "appeals" && <Appeals />}
@@ -340,6 +342,7 @@ function Reports() {
                     "cancel_hangout",
                     "remove_message",
                     "remove_circle",
+                    "remove_missed_connection",
                   ].map((a) => (
                     <option key={a}>{a}</option>
                   ))}
@@ -365,6 +368,74 @@ function Reports() {
           </div>
         ) : null}
       </div>
+    </>
+  );
+}
+
+type MissedPost = {
+  id: string;
+  body: string;
+  flagged: boolean;
+  hangoutTitle: string;
+  createdAt: string;
+};
+function Missed() {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const q = useQuery({
+    queryKey: ["admin-missed"],
+    queryFn: () => api<{ items: MissedPost[] }>("/api/admin/missed-connections"),
+    retry: false,
+  });
+  async function decide(postId: string, decision: "approve" | "reject", reasonCode: string) {
+    try {
+      await api("/api/admin/missed-connections", { body: { postId, decision, reasonCode } });
+      qc.invalidateQueries({ queryKey: ["admin-missed"] });
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Failed", "error");
+    }
+  }
+  return (
+    <>
+      <H
+        title="Missed connections"
+        sub="Approve only posts that describe a moment, not a person. Reject names, looks, clothing, contact details, or anything that could single someone out or feel like being watched."
+      />
+      {q.isLoading ? (
+        <LoadingList />
+      ) : q.error ? (
+        <ErrorState error={q.error} onRetry={() => q.refetch()} />
+      ) : !q.data?.items.length ? (
+        <EmptyState title="Nothing waiting" />
+      ) : (
+        <ul className="space-y-3">
+          {q.data.items.map((p) => (
+            <li key={p.id} className="bg-surface ring-line rounded-2xl p-4 ring-1">
+              <p className="text-ink-3 text-xs">
+                {p.hangoutTitle} · {new Date(p.createdAt).toLocaleString()}
+                {p.flagged ? (
+                  <span className="text-danger-ink ml-2 font-semibold">
+                    Flagged: may describe appearance
+                  </span>
+                ) : null}
+              </p>
+              <p className="mt-1 whitespace-pre-wrap">“{p.body}”</p>
+              <div className="mt-3 flex gap-2">
+                <Button size="sm" onClick={() => decide(p.id, "approve", "OK_MOMENT_ONLY")}>
+                  Approve
+                </Button>
+                <Button
+                  size="sm"
+                  variant="danger"
+                  onClick={() => decide(p.id, "reject", "IDENTIFYING_OR_POLICY")}
+                >
+                  Reject
+                </Button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
     </>
   );
 }

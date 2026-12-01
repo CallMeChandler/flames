@@ -15,6 +15,7 @@ const CATEGORY: Record<
   HANGOUT_UPDATE: "hangouts",
   CIRCLE_INVITE: "friends",
   DOUBLE_DATE: "matches",
+  MISSED_CONNECTION: "hangouts",
   VERIFICATION_UPDATE: null,
   SAFETY: null,
 };
@@ -58,6 +59,7 @@ export const GENERIC_COPY: Record<NotificationType, string> = {
   HANGOUT_UPDATE: "There's an update to one of your hangouts",
   CIRCLE_INVITE: "You've been invited to a circle",
   DOUBLE_DATE: "There's an update about a double date",
+  MISSED_CONNECTION: "There's an update about a missed connection",
   VERIFICATION_UPDATE: "There's an update about your verification",
   SAFETY: "There's an update about your account",
 };

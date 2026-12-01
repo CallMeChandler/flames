@@ -189,6 +189,7 @@ export const actionSchema = z.object({
     "cancel_hangout",
     "remove_message",
     "remove_circle",
+    "remove_missed_connection",
   ]),
   reasonCode: z.string().min(2).max(40),
   notes: z.string().max(1000).optional(),
@@ -259,6 +260,12 @@ export async function takeAction(staffId: string, raw: unknown) {
         }
         break;
       }
+      case "remove_missed_connection":
+        await tx.missedConnection.update({
+          where: { id: input.contentId ?? report?.targetId ?? "" },
+          data: { status: "REMOVED" },
+        });
+        break;
       case "warn":
       case "dismiss":
         break;

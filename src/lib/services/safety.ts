@@ -110,7 +110,15 @@ export async function listBlocked(actorId: string) {
 }
 
 export const reportSchema = z.object({
-  targetType: z.enum(["USER", "MESSAGE", "HANGOUT", "PHOTO", "PROMPT_ANSWER", "CIRCLE"]),
+  targetType: z.enum([
+    "USER",
+    "MESSAGE",
+    "HANGOUT",
+    "PHOTO",
+    "PROMPT_ANSWER",
+    "CIRCLE",
+    "MISSED_CONNECTION",
+  ]),
   targetId: z.string().min(1),
   reason: z.enum(REPORT_REASONS.map((r) => r.value) as [string, ...string[]]),
   details: z.string().trim().max(1000).optional(),
@@ -171,6 +179,17 @@ export async function createReport(reporterId: string, raw: unknown) {
         select: { createdById: true },
       });
       targetUserId = c?.createdById ?? null;
+      break;
+    }
+    case "MISSED_CONNECTION": {
+      // Only attendees of the hangout (who are the only people who can see it) may report it.
+      const p = await db.missedConnection.findUnique({ where: { id: input.targetId } });
+      const seat = p
+        ? await db.hangoutMember.findUnique({
+            where: { hangoutId_userId: { hangoutId: p.hangoutId, userId: reporterId } },
+          })
+        : null;
+      targetUserId = p && seat?.status === "ACCEPTED" ? p.authorId : null;
       break;
     }
   }

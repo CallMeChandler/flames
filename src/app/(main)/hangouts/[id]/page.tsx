@@ -10,6 +10,7 @@ import { Card, ErrorState, LoadingList } from "@/components/ui/states";
 import { useToast } from "@/components/ui/toast";
 import { ReportSheet } from "@/components/social/report-sheet";
 import { when, type HangoutCardData } from "@/components/hangouts/hangout-card";
+import { MissedConnections } from "@/components/hangouts/missed-connections";
 
 type Person = { userId: string; displayName: string; photoUrl: string | null };
 type Detail = HangoutCardData & {
@@ -28,6 +29,11 @@ export default function HangoutDetail() {
     queryKey: ["hangout", id],
     queryFn: () => api<Detail>(`/api/hangouts/${id}`),
     retry: false,
+  });
+  const flags = useQuery({
+    queryKey: ["catalog"],
+    queryFn: () => api<{ flags: { missedConnections?: boolean } }>("/api/catalog"),
+    staleTime: 5 * 60_000,
   });
   const [busy, setBusy] = useState(false);
   const [report, setReport] = useState(false);
@@ -54,6 +60,7 @@ export default function HangoutDetail() {
   if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   const h = q.data!;
   const open = h.status === "OPEN";
+  const attended = h.isHost || h.myStatus === "ACCEPTED";
   return (
     <div className="space-y-4 px-5 pt-4 pb-10">
       <button className="tap text-ink-2 text-sm font-medium" onClick={() => router.back()}>
@@ -199,6 +206,9 @@ export default function HangoutDetail() {
           </Button>
         ) : null}
       </div>
+      {attended && flags.data?.flags.missedConnections ? (
+        <MissedConnections hangoutId={h.id} />
+      ) : null}
       <p className="text-ink-3 text-xs">
         Meet in public, tell a friend where you&apos;re going, and leave whenever you like. FLAMES
         never shares anyone&apos;s location.

@@ -56,7 +56,7 @@ export async function sendFriendRequest(senderId: string, raw: unknown) {
   return out;
 }
 
-async function createFriendshipTx(
+export async function createFriendshipTx(
   tx: Parameters<Parameters<typeof serializable>[0]>[0],
   a: string,
   b: string,

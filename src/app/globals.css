@@ -1,0 +1,174 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* ── Tokens. Text-safe variants (`*-ink`) meet WCAG AA on their surfaces; raw accents are for fills. ── */
+:root {
+  --bg: #fff4eb;
+  --surface: #ffffff;
+  --surface-2: #fbe8da;
+  --surface-3: #f5dccb;
+  --ink: #151116;
+  --ink-2: #5a4c56;
+  --ink-3: #7a6a74;
+  --line: rgb(21 17 22 / 0.1);
+  --line-strong: rgb(21 17 22 / 0.2);
+  --coral: #ff416c;
+  --coral-ink: #b3163d;
+  --ember: #ff7255;
+  --peach: #ffb76b;
+  --violet: #a78bfa;
+  --violet-ink: #5b3fc4;
+  --amber: #ffad66;
+  --amber-ink: #95480a;
+  --success-ink: #1f7a4a;
+  --danger-ink: #b3163d;
+  --on-accent: #ffffff;
+  --shadow: 0 1px 2px rgb(21 17 22 / 0.06), 0 8px 24px -8px rgb(21 17 22 / 0.12);
+  --shadow-lg: 0 2px 4px rgb(21 17 22 / 0.06), 0 24px 48px -16px rgb(21 17 22 / 0.24);
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  --bg: #151116;
+  --surface: #1e181f;
+  --surface-2: #281f27;
+  --surface-3: #33282f;
+  --ink: #fff4eb;
+  --ink-2: #d3c3cb;
+  --ink-3: #a8979f;
+  --line: rgb(255 244 235 / 0.1);
+  --line-strong: rgb(255 244 235 / 0.2);
+  --coral: #ff4f78;
+  --coral-ink: #ff8ea8;
+  --violet-ink: #c4b2ff;
+  --amber-ink: #ffc58f;
+  --success-ink: #7fd8a6;
+  --danger-ink: #ff8ea8;
+  --on-accent: #ffffff;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -8px rgb(0 0 0 / 0.5);
+  --shadow-lg: 0 2px 4px rgb(0 0 0 / 0.3), 0 24px 48px -16px rgb(0 0 0 / 0.6);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-coral: var(--coral);
+  --color-coral-ink: var(--coral-ink);
+  --color-ember: var(--ember);
+  --color-peach: var(--peach);
+  --color-violet: var(--violet);
+  --color-violet-ink: var(--violet-ink);
+  --color-amber: var(--amber);
+  --color-amber-ink: var(--amber-ink);
+  --color-success-ink: var(--success-ink);
+  --color-danger-ink: var(--danger-ink);
+  --color-on-accent: var(--on-accent);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --shadow-soft: var(--shadow);
+  --shadow-lift: var(--shadow-lg);
+  --radius-card: 22px;
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-bg text-ink font-sans antialiased;
+    min-height: 100dvh;
+  }
+  :focus-visible {
+    outline: 2.5px solid var(--coral-ink);
+    outline-offset: 2px;
+    border-radius: 8px;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--coral) 30%, transparent);
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+}
+
+@layer utilities {
+  .pt-safe {
+    padding-top: env(safe-area-inset-top);
+  }
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .pb-nav {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom));
+  }
+  .tap {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .display {
+    font-family: var(--font-display);
+    font-variation-settings:
+      "SOFT" 100,
+      "WONK" 0;
+    letter-spacing: -0.02em;
+  }
+  .grain {
+    background-image: radial-gradient(
+      color-mix(in oklab, var(--ink) 6%, transparent) 0.6px,
+      transparent 0.6px
+    );
+    background-size: 3px 3px;
+  }
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: -200% 0;
+  }
+  to {
+    background-position: 200% 0;
+  }
+}
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--surface-2) 25%,
+    var(--surface-3) 37%,
+    var(--surface-2) 63%
+  );
+  background-size: 400% 100%;
+  animation: shimmer 1.4s ease infinite;
+}

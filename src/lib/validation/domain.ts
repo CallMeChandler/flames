@@ -1,0 +1,171 @@
+/** Shared, client-safe domain vocabulary and limits. */
+
+export const PHOTO_MIN = 3;
+export const PHOTO_MAX = 6;
+export const PROMPTS_REQUIRED = 3;
+export const INTERESTS_MIN = 3;
+export const INTERESTS_MAX = 12;
+export const LIKE_COMMENT_MAX = 280;
+export const PROMPT_ANSWER_MAX = 240;
+export const MESSAGE_MAX = 2000;
+
+export const GENDERS = ["WOMAN", "MAN", "NONBINARY", "SELF_DESCRIBED"] as const;
+export const GENDER_LABEL: Record<(typeof GENDERS)[number], string> = {
+  WOMAN: "Woman",
+  MAN: "Man",
+  NONBINARY: "Non-binary",
+  SELF_DESCRIBED: "Self-described",
+};
+
+export const MODES = ["SPARK", "CIRCLE", "HANGOUTS"] as const;
+export type ModeKey = (typeof MODES)[number];
+export const MODE_COPY: Record<ModeKey, { name: string; blurb: string }> = {
+  SPARK: {
+    name: "Spark",
+    blurb: "Dating, built around photos and prompts. Matches only happen when it's mutual.",
+  },
+  CIRCLE: {
+    name: "Circle",
+    blurb: "Find friends who share your interests. Strictly platonic — no romantic likes.",
+  },
+  HANGOUTS: {
+    name: "Hangouts",
+    blurb: "Join or host plans at campus spots, scheduled or spontaneous.",
+  },
+};
+
+export const INTENTIONS = [
+  { value: "long_term", label: "Something long-term" },
+  { value: "open", label: "Open — seeing where it goes" },
+  { value: "casual", label: "Something casual" },
+  { value: "unsure", label: "Still figuring it out" },
+] as const;
+
+export const LIFESTYLE_CATEGORIES = [
+  "DRINKING",
+  "SMOKING",
+  "CANNABIS",
+  "PARTYING",
+  "FITNESS",
+  "SLEEP",
+] as const;
+export type LifestyleKey = (typeof LIFESTYLE_CATEGORIES)[number];
+export const PREFER_NOT = "prefer_not_to_say";
+
+export const LIFESTYLE_OPTIONS: Record<
+  LifestyleKey,
+  { label: string; options: { value: string; label: string }[] }
+> = {
+  DRINKING: {
+    label: "Drinking",
+    options: [
+      { value: "never", label: "Never" },
+      { value: "socially", label: "Socially" },
+      { value: "occasionally", label: "Occasionally" },
+      { value: "frequently", label: "Frequently" },
+      { value: PREFER_NOT, label: "Prefer not to say" },
+    ],
+  },
+  SMOKING: {
+    label: "Smoking",
+    options: [
+      { value: "never", label: "Never" },
+      { value: "socially", label: "Socially" },
+      { value: "occasionally", label: "Occasionally" },
+      { value: "frequently", label: "Frequently" },
+      { value: PREFER_NOT, label: "Prefer not to say" },
+    ],
+  },
+  CANNABIS: {
+    label: "Comfort around cannabis",
+    options: [
+      { value: "comfortable", label: "Comfortable around it" },
+      { value: "not_comfortable", label: "Not comfortable around it" },
+      { value: PREFER_NOT, label: "Prefer not to say" },
+    ],
+  },
+  PARTYING: {
+    label: "Going out",
+    options: [
+      { value: "rarely", label: "Rarely" },
+      { value: "sometimes", label: "Sometimes" },
+      { value: "often", label: "Often" },
+      { value: PREFER_NOT, label: "Prefer not to say" },
+    ],
+  },
+  FITNESS: {
+    label: "Fitness",
+    options: [
+      { value: "rarely", label: "Rarely" },
+      { value: "sometimes", label: "Sometimes" },
+      { value: "regularly", label: "Regularly" },
+      { value: PREFER_NOT, label: "Prefer not to say" },
+    ],
+  },
+  SLEEP: {
+    label: "Sleep schedule",
+    options: [
+      { value: "early_bird", label: "Early bird" },
+      { value: "night_owl", label: "Night owl" },
+      { value: "flexible", label: "Flexible" },
+      { value: PREFER_NOT, label: "Prefer not to say" },
+    ],
+  },
+};
+
+/** Ordinal positions used for neutral similarity scoring (never for inference). */
+export const LIFESTYLE_ORDINAL: Partial<Record<LifestyleKey, string[]>> = {
+  DRINKING: ["never", "socially", "occasionally", "frequently"],
+  SMOKING: ["never", "socially", "occasionally", "frequently"],
+  PARTYING: ["rarely", "sometimes", "often"],
+  FITNESS: ["rarely", "sometimes", "regularly"],
+  CANNABIS: ["not_comfortable", "comfortable"],
+  SLEEP: ["early_bird", "flexible", "night_owl"],
+};
+
+export const LIFESTYLE_VISIBILITY = [
+  { value: "PRIVATE", label: "Only me", hint: "Not shown and not used for matching." },
+  {
+    value: "MATCH_ONLY",
+    label: "Matches & friends",
+    hint: "Shown only after you match or become friends.",
+  },
+  { value: "PUBLIC", label: "Everyone who can see my profile", hint: "Shown on your profile." },
+] as const;
+
+export const HANGOUT_CATEGORIES = [
+  { value: "food", label: "Food & chai" },
+  { value: "study", label: "Study session" },
+  { value: "sports", label: "Sports & fitness" },
+  { value: "music", label: "Music & jamming" },
+  { value: "games", label: "Games" },
+  { value: "walk", label: "Walk & talk" },
+  { value: "creative", label: "Creative" },
+  { value: "other", label: "Something else" },
+] as const;
+
+export const REPORT_REASONS = [
+  { value: "HARASSMENT", label: "Harassment or bullying" },
+  { value: "IMPERSONATION", label: "Fake profile or impersonation" },
+  { value: "SPAM", label: "Spam or scams" },
+  { value: "NONCONSENSUAL_IMAGERY", label: "Sharing intimate images without consent" },
+  { value: "EXPLOITATION", label: "Exploitation or threats" },
+  { value: "SUBSTANCE_PROCUREMENT", label: "Buying or selling substances" },
+  { value: "UNSAFE_MEETUP", label: "Unsafe meetup" },
+  { value: "UNDERAGE", label: "May be under 18" },
+  { value: "HATE", label: "Hate speech" },
+  { value: "OTHER", label: "Something else" },
+] as const;
+
+export const ONBOARDING_STEPS = [
+  "details",
+  "modes",
+  "photos",
+  "verify",
+  "prompts",
+  "interests",
+  "lifestyle",
+  "preferences",
+  "privacy",
+] as const;
+export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];

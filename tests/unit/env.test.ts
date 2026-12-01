@@ -1,0 +1,54 @@
+import { describe, expect, it } from "vitest";
+import { parseEnv } from "@/lib/env";
+
+const prodOk = {
+  NODE_ENV: "production",
+  DEMO_MODE: "false",
+  APP_URL: "https://flames.example",
+  DATABASE_URL: "postgresql://x",
+  BETTER_AUTH_SECRET: "x".repeat(40),
+  STORAGE_SIGNING_SECRET: "y".repeat(40),
+  EMAIL_PROVIDER: "resend",
+  EMAIL_PROVIDER_API_KEY: "k",
+  STORAGE_PROVIDER: "r2",
+  R2_ACCOUNT_ID: "a",
+  R2_ACCESS_KEY_ID: "b",
+  R2_SECRET_ACCESS_KEY: "c",
+  R2_BUCKET: "d",
+  VERIFICATION_PROVIDER: "aws",
+  AWS_REGION: "ap-south-1",
+  REALTIME_PROVIDER: "ably",
+  ABLY_API_KEY: "k",
+  ELIGIBILITY_PROVIDER: "manual_review",
+};
+
+describe("production configuration fails closed", () => {
+  it("accepts a complete real-provider configuration", () => {
+    expect(() => parseEnv(prodOk)).not.toThrow();
+  });
+  it.each([
+    ["DEMO_MODE", "true"],
+    ["EMAIL_PROVIDER", "dev"],
+    ["STORAGE_PROVIDER", "local"],
+    ["VERIFICATION_PROVIDER", "mock"],
+    ["REALTIME_PROVIDER", "dev"],
+    ["ELIGIBILITY_PROVIDER", "dev_self_declaration"],
+    ["AWS_REGION", ""],
+    ["EMAIL_PROVIDER_API_KEY", ""],
+  ])("rejects %s=%s", (k, v) => {
+    expect(() => parseEnv({ ...prodOk, [k]: v })).toThrow(/Refusing to start|Invalid/);
+  });
+  it("requires strong secrets", () => {
+    expect(() => parseEnv({ ...prodOk, BETTER_AUTH_SECRET: "short" })).toThrow();
+  });
+  it("local substitutes need explicit DEMO_MODE outside production", () => {
+    expect(() =>
+      parseEnv({
+        ...prodOk,
+        NODE_ENV: "development",
+        DEMO_MODE: "false",
+        STORAGE_PROVIDER: "local",
+      }),
+    ).toThrow(/DEMO_MODE/);
+  });
+});

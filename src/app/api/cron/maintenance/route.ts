@@ -1,0 +1,34 @@
+import { timingSafeEqual } from "node:crypto";
+import { NextResponse, type NextRequest } from "next/server";
+import { drainOutbox } from "@/lib/notifications/outbox";
+import { archiveEndedHangouts } from "@/lib/services/hangouts";
+import { db } from "@/lib/db";
+
+/** Scheduled maintenance. Requires `Authorization: Bearer $CRON_SECRET`; disabled if unset. */
+export async function POST(req: NextRequest) {
+  const secret = process.env.CRON_SECRET;
+  const got = req.headers.get("authorization")?.replace(/^Bearer /, "") ?? "";
+  if (
+    !secret ||
+    got.length !== secret.length ||
+    !timingSafeEqual(Buffer.from(got), Buffer.from(secret))
+  )
+    return new NextResponse(null, { status: 404 });
+  const delivered = await drainOutbox(200);
+  const archived = await archiveEndedHangouts();
+  const expired = await db.verificationSession.updateMany({
+    where: { state: "CREATED", expiresAt: { lt: new Date(Date.now() - 3600_000) } },
+    data: { state: "EXPIRED" },
+  });
+  const sessions = await db.session.deleteMany({ where: { expiresAt: { lt: new Date() } } });
+  const limits = await db.appRateLimit.deleteMany({
+    where: { windowStart: { lt: new Date(Date.now() - 2 * 86400_000) } },
+  });
+  return NextResponse.json({
+    delivered,
+    archived,
+    expiredVerifications: expired.count,
+    expiredSessions: sessions.count,
+    rateLimitRows: limits.count,
+  });
+}

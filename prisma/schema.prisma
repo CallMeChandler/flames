@@ -1,0 +1,1069 @@
+// FLAMES data model. See docs/03-ARCHITECTURE.md.
+// Invariants that Prisma cannot express (CHECK constraints, partial unique indexes) live in
+// hand-written SQL inside the migrations and are covered by integration tests.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────────────────────── Better Auth (identity only) ─────────────────────────────
+
+model User {
+  id            String    @id
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+
+  profile            Profile?
+  eligibility        Eligibility?
+  staffRole          StaffRole?
+  consents           Consent[]
+  modePreferences    ModePreference[]
+  photos             Photo[]
+  promptAnswers      PromptAnswer[]
+  interests          UserInterest[]
+  lifestyle          LifestylePreference[]
+  verificationSess   VerificationSession[]
+  likesSent          Like[]                @relation("LikeSender")
+  likesReceived      Like[]                @relation("LikeRecipient")
+  passesMade         Pass[]                @relation("PassActor")
+  passesReceived     Pass[]                @relation("PassTarget")
+  crushesMade        Crush[]               @relation("CrushActor")
+  crushesReceived    Crush[]               @relation("CrushTarget")
+  matchesLow         Match[]               @relation("MatchLow")
+  matchesHigh        Match[]               @relation("MatchHigh")
+  friendReqSent      FriendRequest[]       @relation("FriendReqSender")
+  friendReqReceived  FriendRequest[]       @relation("FriendReqRecipient")
+  friendshipsLow     Friendship[]          @relation("FriendLow")
+  friendshipsHigh    Friendship[]          @relation("FriendHigh")
+  memberships        ConversationMember[]
+  messages           Message[]
+  reactions          Reaction[]
+  attachments        Attachment[]
+  hostedHangouts     Hangout[]
+  hangoutMemberships HangoutMember[]
+  circlesCreated     Circle[]
+  circleMemberships  CircleMember[]         @relation("CircleMember")
+  circleInvitesSent  CircleMember[]         @relation("CircleInviter")
+  blocksMade         Block[]               @relation("BlockActor")
+  blocksReceived     Block[]               @relation("BlockTarget")
+  reportsMade        Report[]              @relation("ReportReporter")
+  reportsAgainst     Report[]              @relation("ReportTargetUser")
+  notifications      Notification[]
+  notificationPrefs  NotificationPreference?
+  pushSubscriptions  PushSubscription[]
+  dailySparks        DailySpark[]          @relation("DailySparkOwner")
+  appeals            Appeal[]
+  favoriteHotspots   ProfileHotspot[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+// Better Auth database-backed rate limiting (works across serverless instances).
+model RateLimit {
+  id          String @id
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+
+  @@map("rate_limit")
+}
+
+// ───────────────────────────── Enums ─────────────────────────────
+
+enum ProfileStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  SUSPENDED
+  DELETED
+}
+
+enum Gender {
+  WOMAN
+  MAN
+  NONBINARY
+  SELF_DESCRIBED
+}
+
+enum EligibilityState {
+  NOT_STARTED
+  PENDING
+  APPROVED
+  DENIED
+}
+
+enum PhotoVerificationStatus {
+  NOT_STARTED
+  PENDING
+  PASSED
+  FAILED
+  REVIEW_REQUIRED
+  EXPIRED
+}
+
+enum Mode {
+  SPARK
+  CIRCLE
+  HANGOUTS
+}
+
+enum ModeVisibility {
+  VISIBLE
+  INCOGNITO
+}
+
+enum DealbreakerUnknown {
+  INCLUDE
+  EXCLUDE
+}
+
+enum LifestyleCategory {
+  DRINKING
+  SMOKING
+  CANNABIS
+  PARTYING
+  FITNESS
+  SLEEP
+}
+
+enum LifestyleVisibility {
+  PRIVATE
+  MATCH_ONLY
+  PUBLIC
+}
+
+enum PhotoStatus {
+  QUARANTINED
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+  REMOVED
+}
+
+enum ModerationState {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum LikeStatus {
+  PENDING
+  ACCEPTED
+  DISMISSED
+  WITHDRAWN
+  INVALIDATED
+}
+
+enum CrushStatus {
+  ACTIVE
+  REMOVED
+  CONSUMED
+  INVALIDATED
+}
+
+enum MatchStatus {
+  ACTIVE
+  UNMATCHED
+}
+
+enum MatchSource {
+  LIKE
+  CRUSH
+}
+
+enum FriendRequestStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  CANCELLED
+  INVALIDATED
+}
+
+enum FriendshipStatus {
+  ACTIVE
+  REMOVED
+}
+
+enum ConversationKind {
+  DATING
+  FRIEND
+  HANGOUT
+  GROUP
+}
+
+enum MemberStatus {
+  ACTIVE
+  LEFT
+  REMOVED
+}
+
+enum MessageType {
+  TEXT
+  IMAGE
+  SYSTEM
+}
+
+enum ScanStatus {
+  PENDING
+  CLEAN
+  REJECTED
+}
+
+enum HangoutStatus {
+  DRAFT
+  OPEN
+  CANCELLED
+  COMPLETED
+}
+
+enum HangoutJoinPolicy {
+  OPEN
+  APPROVAL
+}
+
+enum HangoutVisibility {
+  MEMBERS
+  FRIENDS
+}
+
+enum HangoutMemberStatus {
+  REQUESTED
+  ACCEPTED
+  DECLINED
+  LEFT
+  REMOVED
+}
+
+enum HangoutRole {
+  HOST
+  PARTICIPANT
+}
+
+enum CircleVisibility {
+  OPEN
+  INVITE_ONLY
+}
+
+enum CircleRole {
+  OWNER
+  MEMBER
+}
+
+enum CircleMemberStatus {
+  INVITED
+  ACTIVE
+  LEFT
+  REMOVED
+  DECLINED
+}
+
+enum ReportTargetType {
+  USER
+  MESSAGE
+  HANGOUT
+  PHOTO
+  PROMPT_ANSWER
+}
+
+enum ReportReason {
+  HARASSMENT
+  IMPERSONATION
+  SPAM
+  NONCONSENSUAL_IMAGERY
+  EXPLOITATION
+  SUBSTANCE_PROCUREMENT
+  UNSAFE_MEETUP
+  UNDERAGE
+  HATE
+  OTHER
+}
+
+enum ReportStatus {
+  OPEN
+  IN_REVIEW
+  ACTIONED
+  DISMISSED
+}
+
+enum StaffRoleKind {
+  MODERATOR
+  ADMIN
+}
+
+enum VerificationSessionState {
+  CREATED
+  SUCCEEDED
+  FAILED
+  EXPIRED
+}
+
+enum ConsentPurpose {
+  TERMS
+  PRIVACY
+  AGE_DECLARATION
+  BIOMETRIC_VERIFICATION
+  LIFESTYLE_MATCHING
+  PUSH_NOTIFICATIONS
+}
+
+enum NotificationType {
+  NEW_LIKE
+  NEW_MATCH
+  NEW_MESSAGE
+  FRIEND_REQUEST
+  FRIEND_ACCEPTED
+  HANGOUT_UPDATE
+  CIRCLE_INVITE
+  VERIFICATION_UPDATE
+  SAFETY
+}
+
+enum OutboxStatus {
+  PENDING
+  DONE
+  FAILED
+}
+
+enum AppealStatus {
+  OPEN
+  UPHELD
+  OVERTURNED
+}
+
+// ───────────────────────────── Profile & eligibility ─────────────────────────────
+
+model Profile {
+  userId                String        @id
+  user                  User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  displayName           String
+  dob                   DateTime      @db.Date // private; only derived age is ever exposed
+  pronouns              String?
+  gender                Gender?
+  genderSelfDescription String?
+  course                String?
+  branch                String?
+  graduationYear        Int?
+  campus                String        @default("BIT_MESRA")
+  status                ProfileStatus @default(DRAFT)
+  onboardingStep        String        @default("details")
+  onboardingCompletedAt DateTime?
+  lastActiveDay         DateTime?     @db.Date // coarse recency only
+  isDemo                Boolean       @default(false) // synthetic development fixture
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+
+  @@index([status])
+  @@map("profile")
+}
+
+/// Age, campus and photo eligibility are tracked separately. `*Method` records how a state was
+/// reached (e.g. DEV_SELF_DECLARATION in demo mode, MANUAL_REVIEW by staff). Evidence is kept
+/// out of this table; see VerificationSession and AuditLog.
+model Eligibility {
+  userId        String                  @id
+  user          User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ageStatus     EligibilityState        @default(NOT_STARTED)
+  ageMethod     String?
+  campusStatus  EligibilityState        @default(NOT_STARTED)
+  campusMethod  String?
+  photoStatus   PhotoVerificationStatus @default(NOT_STARTED)
+  verifiedAt    DateTime?
+  photoExpiresAt DateTime?
+  policyVersion String                  @default("2026-12-v1")
+  updatedAt     DateTime                @updatedAt
+
+  @@map("eligibility")
+}
+
+model StaffRole {
+  userId      String        @id
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role        StaffRoleKind
+  grantedById String?
+  createdAt   DateTime      @default(now())
+
+  @@map("staff_role")
+}
+
+model Consent {
+  id        String         @id @default(uuid(7))
+  userId    String
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose   ConsentPurpose
+  version   String
+  grantedAt DateTime       @default(now())
+  revokedAt DateTime?
+
+  @@index([userId, purpose])
+  @@map("consent")
+}
+
+model ModePreference {
+  id                 String             @id @default(uuid(7))
+  userId             String
+  user               User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mode               Mode
+  enabled            Boolean            @default(false)
+  paused             Boolean            @default(false)
+  visibility         ModeVisibility     @default(VISIBLE)
+  seekingGenders     Gender[]
+  ageMin             Int                @default(18)
+  ageMax             Int                @default(30)
+  intention          String?
+  dealbreakers       Json               @default("[]")
+  dealbreakerUnknown DealbreakerUnknown @default(INCLUDE)
+  updatedAt          DateTime           @updatedAt
+
+  @@unique([userId, mode])
+  @@index([mode, enabled, paused])
+  @@map("mode_preference")
+}
+
+model Photo {
+  id                String                  @id @default(uuid(7))
+  ownerId           String
+  owner             User                    @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  objectKey         String                  @unique
+  sortOrder         Int                     @default(0)
+  status            PhotoStatus             @default(QUARANTINED)
+  verificationState PhotoVerificationStatus @default(NOT_STARTED)
+  faceMatch         Boolean? // true: verified solo face matched; false: no/other face (group/non-face)
+  contentHash       String?
+  mimeType          String?
+  width             Int?
+  height            Int?
+  sizeBytes         Int?
+  isDemo            Boolean                 @default(false)
+  createdAt         DateTime                @default(now())
+  updatedAt         DateTime                @updatedAt
+  likes             Like[]
+
+  @@index([ownerId, status, sortOrder])
+  @@map("photo")
+}
+
+model PromptDefinition {
+  id       String         @id @default(uuid(7))
+  slug     String         @unique
+  text     String
+  category String
+  active   Boolean        @default(true)
+  answers  PromptAnswer[]
+
+  @@map("prompt_definition")
+}
+
+model PromptAnswer {
+  id         String           @id @default(uuid(7))
+  userId     String
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  promptId   String
+  prompt     PromptDefinition @relation(fields: [promptId], references: [id])
+  answer     String
+  sortOrder  Int              @default(0)
+  moderation ModerationState  @default(APPROVED)
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+  likes      Like[]
+
+  @@unique([userId, promptId])
+  @@map("prompt_answer")
+}
+
+model Interest {
+  id       String         @id @default(uuid(7))
+  slug     String         @unique
+  label    String
+  category String
+  users    UserInterest[]
+  circles  Circle[]
+
+  @@map("interest")
+}
+
+model UserInterest {
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  interestId String
+  interest   Interest @relation(fields: [interestId], references: [id], onDelete: Cascade)
+
+  @@id([userId, interestId])
+  @@index([interestId])
+  @@map("user_interest")
+}
+
+model LifestylePreference {
+  id               String              @id @default(uuid(7))
+  userId           String
+  user             User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category         LifestyleCategory
+  value            String? // null = unknown / not provided
+  visibility       LifestyleVisibility @default(PRIVATE)
+  matchingConsent  Boolean             @default(false)
+  updatedAt        DateTime            @updatedAt
+
+  @@unique([userId, category])
+  @@map("lifestyle_preference")
+}
+
+model ProfileHotspot {
+  userId    String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  hotspotId String
+  hotspot   Hotspot @relation(fields: [hotspotId], references: [id], onDelete: Cascade)
+
+  @@id([userId, hotspotId])
+  @@map("profile_hotspot")
+}
+
+model VerificationSession {
+  id                String                   @id @default(uuid(7))
+  userId            String
+  user              User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider          String
+  providerSessionId String                   @unique
+  state             VerificationSessionState @default(CREATED)
+  expiresAt         DateTime
+  completedAt       DateTime?
+  // Minimal outcome summary only: scores and reason codes. Never frames, images or embeddings.
+  outcome           Json?
+  createdAt         DateTime                 @default(now())
+
+  @@index([userId, createdAt])
+  @@map("verification_session")
+}
+
+// ───────────────────────────── Spark (dating) ─────────────────────────────
+
+model Like {
+  id                   String        @id @default(uuid(7))
+  senderId             String
+  sender               User          @relation("LikeSender", fields: [senderId], references: [id], onDelete: Cascade)
+  recipientId          String
+  recipient            User          @relation("LikeRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  targetPhotoId        String?
+  targetPhoto          Photo?        @relation(fields: [targetPhotoId], references: [id], onDelete: SetNull)
+  targetPromptAnswerId String?
+  targetPromptAnswer   PromptAnswer? @relation(fields: [targetPromptAnswerId], references: [id], onDelete: SetNull)
+  comment              String?
+  status               LikeStatus    @default(PENDING)
+  createdAt            DateTime      @default(now())
+  respondedAt          DateTime?
+
+  @@index([recipientId, status, createdAt])
+  @@index([senderId, recipientId])
+  @@map("like")
+}
+
+model Pass {
+  id        String    @id @default(uuid(7))
+  actorId   String
+  actor     User      @relation("PassActor", fields: [actorId], references: [id], onDelete: Cascade)
+  targetId  String
+  target    User      @relation("PassTarget", fields: [targetId], references: [id], onDelete: Cascade)
+  mode      Mode
+  createdAt DateTime  @default(now())
+  expiresAt DateTime?
+
+  @@unique([actorId, targetId, mode])
+  @@map("pass")
+}
+
+model Crush {
+  id         String      @id @default(uuid(7))
+  actorId    String
+  actor      User        @relation("CrushActor", fields: [actorId], references: [id], onDelete: Cascade)
+  targetId   String
+  target     User        @relation("CrushTarget", fields: [targetId], references: [id], onDelete: Cascade)
+  status     CrushStatus @default(ACTIVE)
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  consumedAt DateTime?
+
+  @@unique([actorId, targetId])
+  @@index([actorId, status])
+  @@map("crush")
+}
+
+model Match {
+  id               String        @id @default(uuid(7))
+  userLowId        String
+  userLow          User          @relation("MatchLow", fields: [userLowId], references: [id], onDelete: Cascade)
+  userHighId       String
+  userHigh         User          @relation("MatchHigh", fields: [userHighId], references: [id], onDelete: Cascade)
+  mode             Mode          @default(SPARK)
+  status           MatchStatus   @default(ACTIVE)
+  source           MatchSource
+  createdAt        DateTime      @default(now())
+  unmatchedAt      DateTime?
+  unmatchedById    String?
+  lowRevealSeenAt  DateTime?
+  highRevealSeenAt DateTime?
+  conversation     Conversation?
+
+  @@unique([userLowId, userHighId, mode])
+  @@index([userHighId])
+  @@map("match")
+}
+
+model DailySpark {
+  id                String   @id @default(uuid(7))
+  userId            String
+  user              User     @relation("DailySparkOwner", fields: [userId], references: [id], onDelete: Cascade)
+  day               String // YYYY-MM-DD in campus local time (Asia/Kolkata)
+  recommendedUserId String?
+  createdAt         DateTime @default(now())
+
+  @@unique([userId, day])
+  @@map("daily_spark")
+}
+
+// ───────────────────────────── Circle (friendship) ─────────────────────────────
+
+model FriendRequest {
+  id          String              @id @default(uuid(7))
+  senderId    String
+  sender      User                @relation("FriendReqSender", fields: [senderId], references: [id], onDelete: Cascade)
+  recipientId String
+  recipient   User                @relation("FriendReqRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  message     String?
+  status      FriendRequestStatus @default(PENDING)
+  createdAt   DateTime            @default(now())
+  respondedAt DateTime?
+
+  @@index([recipientId, status])
+  @@index([senderId, recipientId])
+  @@map("friend_request")
+}
+
+model Friendship {
+  id           String           @id @default(uuid(7))
+  userLowId    String
+  userLow      User             @relation("FriendLow", fields: [userLowId], references: [id], onDelete: Cascade)
+  userHighId   String
+  userHigh     User             @relation("FriendHigh", fields: [userHighId], references: [id], onDelete: Cascade)
+  status       FriendshipStatus @default(ACTIVE)
+  createdAt    DateTime         @default(now())
+  removedAt    DateTime?
+  conversation Conversation?
+
+  @@unique([userLowId, userHighId])
+  @@index([userHighId])
+  @@map("friendship")
+}
+
+model Circle {
+  id          String           @id @default(uuid(7))
+  slug        String           @unique
+  name        String
+  description String
+  interestId  String?
+  interest    Interest?        @relation(fields: [interestId], references: [id], onDelete: SetNull)
+  visibility  CircleVisibility @default(OPEN)
+  createdById String
+  createdBy   User             @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  isDemo      Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+  members     CircleMember[]
+  conversation Conversation?
+
+  @@map("circle")
+}
+
+model CircleMember {
+  id          String             @id @default(uuid(7))
+  circleId    String
+  circle      Circle             @relation(fields: [circleId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User               @relation("CircleMember", fields: [userId], references: [id], onDelete: Cascade)
+  role        CircleRole         @default(MEMBER)
+  status      CircleMemberStatus @default(ACTIVE)
+  invitedById String?
+  invitedBy   User?              @relation("CircleInviter", fields: [invitedById], references: [id], onDelete: SetNull)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  @@unique([circleId, userId])
+  @@index([userId, status])
+  @@map("circle_member")
+}
+
+// ───────────────────────────── Chat ─────────────────────────────
+
+model Conversation {
+  id            String               @id @default(uuid(7))
+  kind          ConversationKind
+  matchId       String?              @unique
+  match         Match?               @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  friendshipId  String?              @unique
+  friendship    Friendship?          @relation(fields: [friendshipId], references: [id], onDelete: Cascade)
+  hangoutId     String?              @unique
+  hangout       Hangout?             @relation(fields: [hangoutId], references: [id], onDelete: Cascade)
+  circleId      String?              @unique
+  circle        Circle?              @relation(fields: [circleId], references: [id], onDelete: Cascade)
+  archivedAt    DateTime?
+  createdAt     DateTime             @default(now())
+  lastMessageAt DateTime?
+  members       ConversationMember[]
+  messages      Message[]
+
+  @@index([lastMessageAt])
+  @@map("conversation")
+}
+
+model ConversationMember {
+  id                String       @id @default(uuid(7))
+  conversationId    String
+  conversation      Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  userId            String
+  user              User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status            MemberStatus @default(ACTIVE)
+  lastReadMessageId String?
+  lastReadAt        DateTime?
+  mutedUntil        DateTime?
+  readReceipts      Boolean      @default(true)
+  joinedAt          DateTime     @default(now())
+  leftAt            DateTime?
+
+  @@unique([conversationId, userId])
+  @@index([userId, status])
+  @@map("conversation_member")
+}
+
+model Message {
+  id              String       @id @default(uuid(7))
+  conversationId  String
+  conversation    Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId        String?
+  sender          User?        @relation(fields: [senderId], references: [id], onDelete: SetNull)
+  type            MessageType  @default(TEXT)
+  body            String
+  replyToId       String?
+  replyTo         Message?     @relation("Reply", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies         Message[]    @relation("Reply")
+  clientMessageId String
+  createdAt       DateTime     @default(now())
+  deletedAt       DateTime?
+  reactions       Reaction[]
+  attachments     Attachment[]
+
+  @@unique([senderId, conversationId, clientMessageId])
+  @@index([conversationId, createdAt, id])
+  @@map("message")
+}
+
+model Reaction {
+  id        String   @id @default(uuid(7))
+  messageId String
+  message   Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  emoji     String
+  createdAt DateTime @default(now())
+
+  @@unique([messageId, userId, emoji])
+  @@map("reaction")
+}
+
+model Attachment {
+  id         String     @id @default(uuid(7))
+  messageId  String?
+  message    Message?   @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  uploaderId String
+  uploader   User       @relation(fields: [uploaderId], references: [id], onDelete: Cascade)
+  objectKey  String     @unique
+  mimeType   String
+  sizeBytes  Int
+  scanStatus ScanStatus @default(PENDING)
+  createdAt  DateTime   @default(now())
+
+  @@map("attachment")
+}
+
+// ───────────────────────────── Hangouts ─────────────────────────────
+
+model Hotspot {
+  id                 String           @id @default(uuid(7))
+  slug               String           @unique
+  name               String
+  aliases            String[]
+  category           String
+  description        String
+  accessibilityNotes String?
+  mapX               Int // custom SVG map coordinates (0–1000), never user GPS
+  mapY               Int
+  imageKey           String?
+  active             Boolean          @default(true)
+  isDemo             Boolean          @default(false)
+  createdAt          DateTime         @default(now())
+  hangouts           Hangout[]
+  favoritedBy        ProfileHotspot[]
+
+  @@map("hotspot")
+}
+
+model Hangout {
+  id           String            @id @default(uuid(7))
+  hostId       String
+  host         User              @relation(fields: [hostId], references: [id], onDelete: Cascade)
+  hotspotId    String?
+  hotspot      Hotspot?          @relation(fields: [hotspotId], references: [id], onDelete: SetNull)
+  title        String
+  description  String
+  category     String
+  startsAt     DateTime
+  endsAt       DateTime
+  capacity     Int
+  joinPolicy   HangoutJoinPolicy @default(OPEN)
+  visibility   HangoutVisibility @default(MEMBERS)
+  status       HangoutStatus     @default(OPEN)
+  isDemo       Boolean           @default(false)
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  cancelledAt  DateTime?
+  members      HangoutMember[]
+  conversation Conversation?
+
+  @@index([status, startsAt])
+  @@index([hotspotId, startsAt])
+  @@map("hangout")
+}
+
+model HangoutMember {
+  id        String              @id @default(uuid(7))
+  hangoutId String
+  hangout   Hangout             @relation(fields: [hangoutId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      HangoutRole         @default(PARTICIPANT)
+  status    HangoutMemberStatus
+  createdAt DateTime            @default(now())
+  decidedAt DateTime?
+
+  @@unique([hangoutId, userId])
+  @@index([userId, status])
+  @@map("hangout_member")
+}
+
+// ───────────────────────────── Safety & moderation ─────────────────────────────
+
+model Block {
+  id        String   @id @default(uuid(7))
+  actorId   String
+  actor     User     @relation("BlockActor", fields: [actorId], references: [id], onDelete: Cascade)
+  targetId  String
+  target    User     @relation("BlockTarget", fields: [targetId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([actorId, targetId])
+  @@index([targetId])
+  @@map("block")
+}
+
+model Report {
+  id           String           @id @default(uuid(7))
+  reporterId   String
+  reporter     User             @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  targetType   ReportTargetType
+  targetId     String
+  targetUserId String?
+  targetUser   User?            @relation("ReportTargetUser", fields: [targetUserId], references: [id], onDelete: SetNull)
+  reason       ReportReason
+  details      String?
+  // Only evidence the reporter explicitly selected (e.g. message ids + snapshot of their text).
+  evidence     Json             @default("[]")
+  status       ReportStatus     @default(OPEN)
+  assignedToId String?
+  resolution   String?
+  createdAt    DateTime         @default(now())
+  resolvedAt   DateTime?
+  actions      ModerationAction[]
+
+  @@index([status, createdAt])
+  @@map("report")
+}
+
+model ModerationAction {
+  id           String   @id @default(uuid(7))
+  moderatorId  String
+  targetUserId String?
+  action       String
+  reasonCode   String
+  notes        String?
+  reportId     String?
+  report       Report?  @relation(fields: [reportId], references: [id], onDelete: SetNull)
+  createdAt    DateTime @default(now())
+  appeals      Appeal[]
+
+  @@index([targetUserId])
+  @@map("moderation_action")
+}
+
+model Appeal {
+  id                 String            @id @default(uuid(7))
+  userId             String
+  user               User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  moderationActionId String?
+  moderationAction   ModerationAction? @relation(fields: [moderationActionId], references: [id], onDelete: SetNull)
+  body               String
+  status             AppealStatus      @default(OPEN)
+  createdAt          DateTime          @default(now())
+  decidedAt          DateTime?
+
+  @@map("appeal")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid(7))
+  actorId    String?
+  action     String
+  targetType String
+  targetId   String?
+  // Non-sensitive metadata only. Never secrets, message bodies, crushes, lifestyle or biometrics.
+  metadata   Json     @default("{}")
+  createdAt  DateTime @default(now())
+
+  @@index([targetType, targetId])
+  @@index([actorId, createdAt])
+  @@map("audit_log")
+}
+
+// ───────────────────────────── Notifications & infra ─────────────────────────────
+
+model Notification {
+  id        String           @id @default(uuid(7))
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  // Opaque reference for deep-linking (e.g. a conversation id). No names or content.
+  refId     String?
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  @@index([userId, createdAt])
+  @@map("notification")
+}
+
+model NotificationPreference {
+  userId          String   @id
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  likes           Boolean  @default(true)
+  matches         Boolean  @default(true)
+  messages        Boolean  @default(true)
+  friends         Boolean  @default(true)
+  hangouts        Boolean  @default(true)
+  pushEnabled     Boolean  @default(false)
+  quietHoursStart Int? // minutes after midnight, campus local time
+  quietHoursEnd   Int?
+  updatedAt       DateTime @updatedAt
+
+  @@map("notification_preference")
+}
+
+model PushSubscription {
+  id        String   @id @default(uuid(7))
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@map("push_subscription")
+}
+
+model OutboxEvent {
+  id            String       @id @default(uuid(7))
+  type          String
+  aggregateId   String
+  payload       Json         @default("{}")
+  dedupeKey     String       @unique
+  status        OutboxStatus @default(PENDING)
+  attempts      Int          @default(0)
+  nextAttemptAt DateTime     @default(now())
+  processedAt   DateTime?
+  lastError     String?
+  createdAt     DateTime     @default(now())
+
+  @@index([status, nextAttemptAt])
+  @@map("outbox_event")
+}
+
+model AppRateLimit {
+  key         String   @id
+  count       Int
+  windowStart DateTime
+
+  @@map("app_rate_limit")
+}
+
+/// LOCAL DEVELOPMENT ONLY: captured outgoing email for the dev mail adapter. Never written in
+/// production (the dev adapter refuses to load when NODE_ENV=production).
+model DevEmail {
+  id        String   @id @default(uuid(7))
+  to        String
+  subject   String
+  text      String
+  createdAt DateTime @default(now())
+
+  @@map("dev_email")
+}

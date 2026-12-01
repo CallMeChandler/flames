@@ -1,0 +1,9 @@
+pnpm-lock.yaml
+src/generated
+.next
+.local
+prisma/migrations
+docs
+CLAUDE.md
+START_HERE.md
+*.md

@@ -1,0 +1,57 @@
+name: CI
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DEMO_MODE: "true"
+      DATABASE_URL: postgresql://flames:flames-local-only@127.0.0.1:54329/flames_dev
+      BETTER_AUTH_SECRET: ci-only-secret-ci-only-secret-ci-only-1234
+      STORAGE_SIGNING_SECRET: ci-only-signing-ci-only-signing-ci-only-12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec prisma generate
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - name: Unit + integration tests (embedded PostgreSQL, migrations from empty DB)
+        run: pnpm test:all
+      - run: pnpm build
+      - name: Dependency audit (report only)
+        run: pnpm audit --prod || true
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: verify
+    env:
+      DEMO_MODE: "true"
+      DATABASE_URL: postgresql://flames:flames-local-only@127.0.0.1:54329/flames_dev
+      BETTER_AUTH_SECRET: ci-only-secret-ci-only-secret-ci-only-1234
+      STORAGE_SIGNING_SECRET: ci-only-signing-ci-only-signing-ci-only-12
+      ENABLE_CANNABIS_PREFERENCES: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: (pnpm db:start &) && sleep 15
+      - run: pnpm db:deploy && pnpm db:seed
+      - run: pnpm test:e2e

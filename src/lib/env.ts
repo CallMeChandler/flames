@@ -1,0 +1,129 @@
+import "server-only";
+import { z } from "zod";
+
+const bool = z
+  .enum(["true", "false", "1", "0", ""])
+  .optional()
+  .transform((v) => v === "true" || v === "1");
+const optionalString = z
+  .string()
+  .optional()
+  .transform((v) => (v && v.trim().length > 0 ? v.trim() : undefined));
+
+const schema = z.object({
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  DEMO_MODE: bool,
+  APP_URL: z.url().default("http://localhost:3000"),
+  DATABASE_URL: z.string().min(1),
+  DIRECT_URL: optionalString,
+  DB_DRIVER: z.enum(["pg", "neon"]).default("pg"),
+  BETTER_AUTH_SECRET: z.string().min(32, "BETTER_AUTH_SECRET must be at least 32 characters"),
+  BETTER_AUTH_URL: optionalString,
+  EMAIL_PROVIDER: z.enum(["dev", "resend"]).default("dev"),
+  EMAIL_PROVIDER_API_KEY: optionalString,
+  EMAIL_FROM: z.string().default("FLAMES <no-reply@example.invalid>"),
+  GOOGLE_CLIENT_ID: optionalString,
+  GOOGLE_CLIENT_SECRET: optionalString,
+  ELIGIBILITY_PROVIDER: z.enum(["dev_self_declaration", "manual_review"]).default("manual_review"),
+  LAUNCH_ELIGIBILITY_APPROVED: bool,
+  REALTIME_PROVIDER: z.enum(["dev", "ably"]).default("dev"),
+  ABLY_API_KEY: optionalString,
+  STORAGE_PROVIDER: z.enum(["local", "r2"]).default("local"),
+  STORAGE_SIGNING_SECRET: z.string().min(32),
+  R2_ACCOUNT_ID: optionalString,
+  R2_ACCESS_KEY_ID: optionalString,
+  R2_SECRET_ACCESS_KEY: optionalString,
+  R2_BUCKET: optionalString,
+  VERIFICATION_PROVIDER: z.enum(["mock", "aws"]).default("mock"),
+  AWS_REGION: optionalString,
+  AWS_ROLE_ARN: optionalString,
+  AWS_LIVENESS_CLIENT_ROLE_ARN: optionalString,
+  FACE_SIMILARITY_THRESHOLD: z.coerce.number().min(80).max(100).default(95),
+  LIVENESS_CONFIDENCE_THRESHOLD: z.coerce.number().min(50).max(100).default(85),
+  VAPID_PUBLIC_KEY: optionalString,
+  VAPID_PRIVATE_KEY: optionalString,
+  VAPID_SUBJECT: optionalString,
+  SENTRY_DSN: optionalString,
+  ENABLE_CANNABIS_PREFERENCES: bool,
+  FEATURE_DOUBLE_DATES: bool,
+  FEATURE_MISSED_CONNECTIONS: bool,
+  FEATURE_FLAMES_GAME: bool,
+  CRUSH_MAX_ACTIVE: z.coerce.number().int().min(1).max(20).default(5),
+});
+
+export type ServerEnv = z.infer<typeof schema>;
+
+export class ConfigError extends Error {
+  override name = "ConfigError";
+}
+
+/**
+ * Validates configuration and fails closed in production: demo mode and every local
+ * substitute adapter are rejected, and real provider credentials are required.
+ */
+export function parseEnv(source: Record<string, string | undefined>): ServerEnv {
+  const parsed = schema.safeParse(source);
+  if (!parsed.success) {
+    const issues = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
+    throw new ConfigError(`Invalid environment configuration: ${issues}`);
+  }
+  const env = parsed.data;
+  if (env.NODE_ENV === "production") {
+    const problems: string[] = [];
+    if (env.DEMO_MODE) problems.push("DEMO_MODE must be false in production");
+    if (env.EMAIL_PROVIDER === "dev")
+      problems.push("EMAIL_PROVIDER=dev is not allowed in production");
+    if (env.STORAGE_PROVIDER === "local")
+      problems.push("STORAGE_PROVIDER=local is not allowed in production");
+    if (env.VERIFICATION_PROVIDER === "mock")
+      problems.push("VERIFICATION_PROVIDER=mock is not allowed in production");
+    if (env.REALTIME_PROVIDER === "dev")
+      problems.push("REALTIME_PROVIDER=dev is not allowed in production");
+    if (env.ELIGIBILITY_PROVIDER === "dev_self_declaration")
+      problems.push("ELIGIBILITY_PROVIDER=dev_self_declaration is not allowed in production");
+    if (env.EMAIL_PROVIDER === "resend" && !env.EMAIL_PROVIDER_API_KEY)
+      problems.push("EMAIL_PROVIDER_API_KEY is required");
+    if (
+      env.STORAGE_PROVIDER === "r2" &&
+      !(env.R2_ACCOUNT_ID && env.R2_ACCESS_KEY_ID && env.R2_SECRET_ACCESS_KEY && env.R2_BUCKET)
+    )
+      problems.push("R2_* credentials are required");
+    if (env.VERIFICATION_PROVIDER === "aws" && !env.AWS_REGION)
+      problems.push("AWS_REGION is required");
+    if (env.REALTIME_PROVIDER === "ably" && !env.ABLY_API_KEY)
+      problems.push("ABLY_API_KEY is required");
+    if (problems.length) throw new ConfigError(`Refusing to start: ${problems.join("; ")}`);
+  } else if (!env.DEMO_MODE) {
+    // Outside production, local substitutes are only allowed in explicit demo/test mode.
+    const local =
+      env.EMAIL_PROVIDER === "dev" ||
+      env.STORAGE_PROVIDER === "local" ||
+      env.VERIFICATION_PROVIDER === "mock" ||
+      env.ELIGIBILITY_PROVIDER === "dev_self_declaration";
+    if (local && env.NODE_ENV !== "test")
+      throw new ConfigError("Local substitute adapters require DEMO_MODE=true");
+  }
+  return env;
+}
+
+let cached: ServerEnv | undefined;
+export function env(): ServerEnv {
+  cached ??= parseEnv(process.env);
+  return cached;
+}
+
+/** Test helper: reset cached env after mutating process.env. */
+export function resetEnvCache() {
+  cached = undefined;
+}
+
+export function isProduction() {
+  return env().NODE_ENV === "production";
+}
+
+/** Whether real students may be granted discovery access at all. */
+export function launchGateOpen(): boolean {
+  const e = env();
+  if (e.NODE_ENV !== "production") return true; // closed dev/test sandbox with synthetic data
+  return e.LAUNCH_ELIGIBILITY_APPROVED === true;
+}

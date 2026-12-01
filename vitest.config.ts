@@ -20,6 +20,10 @@ const testEnv = {
   ELIGIBILITY_PROVIDER: "dev_self_declaration",
   ENABLE_CANNABIS_PREFERENCES: "false",
   CRUSH_MAX_ACTIVE: "5",
+  FEATURE_CHAT_IMAGES: "true",
+  IMAGE_MODERATION_PROVIDER: "mock",
+  FEATURE_GIFS: "true",
+  GIF_PROVIDER: "dev",
 };
 
 export default defineConfig({

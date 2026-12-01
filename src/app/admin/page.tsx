@@ -161,7 +161,14 @@ type Report = {
   targetUserId: string | null;
   reason: string;
   details: string | null;
-  evidence: { messageId: string; body: string; sentAt: string; fromReportedUser: boolean }[];
+  evidence: {
+    messageId: string;
+    body: string;
+    sentAt: string;
+    fromReportedUser: boolean;
+    mediaUrl: string | null;
+  }[];
+  targetMediaUrl: string | null;
   createdAt: string;
 };
 function Reports() {
@@ -287,6 +294,9 @@ function Reports() {
               ) : null}
             </div>
             {sel.details ? <p className="text-sm whitespace-pre-wrap">{sel.details}</p> : null}
+            {sel.targetMediaUrl ? (
+              <img src={sel.targetMediaUrl} alt="Reported image" className="max-h-64 rounded-xl" />
+            ) : null}
             {sel.evidence.length ? (
               <div>
                 <p className="text-ink-3 mb-2 text-xs font-semibold tracking-wider uppercase">
@@ -305,7 +315,14 @@ function Reports() {
                         {e.fromReportedUser ? "Reported user" : "Reporter"} ·{" "}
                         {new Date(e.sentAt).toLocaleString()}
                       </span>
-                      <p>{e.body}</p>
+                      {e.mediaUrl ? (
+                        <img
+                          src={e.mediaUrl}
+                          alt="Image selected as evidence"
+                          className="mt-1 max-h-48 rounded-lg"
+                        />
+                      ) : null}
+                      {e.body ? <p>{e.body}</p> : null}
                     </li>
                   ))}
                 </ul>

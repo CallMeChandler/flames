@@ -48,6 +48,15 @@ const schema = z.object({
   FEATURE_DOUBLE_DATES: bool,
   FEATURE_MISSED_CONNECTIONS: bool,
   FEATURE_FLAMES_GAME: bool,
+  // Chat images: uploads are decoded, stripped of metadata and scanned before anyone sees them.
+  FEATURE_CHAT_IMAGES: bool,
+  IMAGE_MODERATION_PROVIDER: z.enum(["mock", "aws"]).default("mock"),
+  IMAGE_MODERATION_MIN_CONFIDENCE: z.coerce.number().min(40).max(99).default(60),
+  // GIFs: searched server-side and proxied, so the provider never sees members' IPs or cookies.
+  FEATURE_GIFS: bool,
+  GIF_PROVIDER: z.enum(["dev", "giphy"]).default("dev"),
+  GIPHY_API_KEY: optionalString,
+  GIF_CONTENT_RATING: z.enum(["g", "pg"]).default("g"),
   CRUSH_MAX_ACTIVE: z.coerce.number().int().min(1).max(20).default(5),
 });
 
@@ -92,6 +101,14 @@ export function parseEnv(source: Record<string, string | undefined>): ServerEnv 
       problems.push("AWS_REGION is required");
     if (env.REALTIME_PROVIDER === "ably" && !env.ABLY_API_KEY)
       problems.push("ABLY_API_KEY is required");
+    if (env.FEATURE_CHAT_IMAGES && env.IMAGE_MODERATION_PROVIDER === "mock")
+      problems.push("FEATURE_CHAT_IMAGES requires IMAGE_MODERATION_PROVIDER=aws in production");
+    if (env.FEATURE_CHAT_IMAGES && env.IMAGE_MODERATION_PROVIDER === "aws" && !env.AWS_REGION)
+      problems.push("AWS_REGION is required for image moderation");
+    if (env.FEATURE_GIFS && env.GIF_PROVIDER === "dev")
+      problems.push("FEATURE_GIFS requires a real GIF_PROVIDER in production");
+    if (env.FEATURE_GIFS && env.GIF_PROVIDER === "giphy" && !env.GIPHY_API_KEY)
+      problems.push("GIPHY_API_KEY is required");
     if (problems.length) throw new ConfigError(`Refusing to start: ${problems.join("; ")}`);
   } else if (!env.DEMO_MODE) {
     // Outside production, local substitutes are only allowed in explicit demo/test mode.
@@ -99,7 +116,9 @@ export function parseEnv(source: Record<string, string | undefined>): ServerEnv 
       env.EMAIL_PROVIDER === "dev" ||
       env.STORAGE_PROVIDER === "local" ||
       env.VERIFICATION_PROVIDER === "mock" ||
-      env.ELIGIBILITY_PROVIDER === "dev_self_declaration";
+      env.ELIGIBILITY_PROVIDER === "dev_self_declaration" ||
+      (env.FEATURE_CHAT_IMAGES && env.IMAGE_MODERATION_PROVIDER === "mock") ||
+      (env.FEATURE_GIFS && env.GIF_PROVIDER === "dev");
     if (local && env.NODE_ENV !== "test")
       throw new ConfigError("Local substitute adapters require DEMO_MODE=true");
   }

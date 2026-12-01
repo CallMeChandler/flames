@@ -175,8 +175,13 @@ export async function createReport(reporterId: string, raw: unknown) {
   if (!targetUserId) throw new AppError("NOT_FOUND", "Not found");
   if (targetUserId === reporterId) throw new AppError("VALIDATION", "You can't report yourself");
 
-  const evidence: { messageId: string; body: string; sentAt: string; fromReportedUser: boolean }[] =
-    [];
+  const evidence: {
+    messageId: string;
+    body: string;
+    type: string;
+    sentAt: string;
+    fromReportedUser: boolean;
+  }[] = [];
   if (input.evidenceMessageIds.length) {
     const msgs = await db.message.findMany({ where: { id: { in: input.evidenceMessageIds } } });
     for (const m of msgs) {
@@ -187,6 +192,7 @@ export async function createReport(reporterId: string, raw: unknown) {
       evidence.push({
         messageId: m.id,
         body: m.body,
+        type: m.type,
         sentAt: m.createdAt.toISOString(),
         fromReportedUser: m.senderId === targetUserId,
       });

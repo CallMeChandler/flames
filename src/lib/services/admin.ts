@@ -5,6 +5,8 @@ import { AppError } from "@/lib/http/errors";
 import { audit } from "@/lib/audit";
 import { READ_URL_TTL, storage } from "@/lib/storage";
 import { staffDecideEligibility } from "@/lib/eligibility/service";
+import { purgeMessageMedia } from "./chat";
+import { gifUrl } from "@/lib/gifs";
 
 /** Report queue. Moderators see the report, reporter-selected evidence and the reported item only. */
 export async function reportQueue(
@@ -25,6 +27,29 @@ export async function reportQueue(
     targetType: "report",
     metadata: { status, count: rows.length },
   });
+  // Images/GIFs are viewable only when the reporter selected that message as evidence (or the
+  // reported item itself is the message). Short-lived signed URLs; every view is audited above.
+  const evidenceIds = rows.flatMap((r) => [
+    ...(r.evidence as { messageId: string }[]).map((e) => e.messageId),
+    ...(r.targetType === "MESSAGE" ? [r.targetId] : []),
+  ]);
+  const media = evidenceIds.length
+    ? await db.message.findMany({
+        where: { id: { in: evidenceIds } },
+        select: {
+          id: true,
+          gifId: true,
+          attachments: { where: { scanStatus: "CLEAN" }, select: { objectKey: true } },
+        },
+      })
+    : [];
+  const s = storage();
+  const mediaUrl = new Map<string, string>();
+  for (const m of media) {
+    if (m.attachments[0])
+      mediaUrl.set(m.id, await s.readUrl(m.attachments[0].objectKey, READ_URL_TTL));
+    else if (m.gifId) mediaUrl.set(m.id, gifUrl(m.gifId));
+  }
   return rows.map((r) => ({
     id: r.id,
     targetType: r.targetType,
@@ -32,7 +57,11 @@ export async function reportQueue(
     targetUserId: r.targetUserId,
     reason: r.reason,
     details: r.details,
-    evidence: r.evidence,
+    evidence: (r.evidence as { messageId: string }[]).map((e) => ({
+      ...e,
+      mediaUrl: mediaUrl.get(e.messageId) ?? null,
+    })),
+    targetMediaUrl: r.targetType === "MESSAGE" ? (mediaUrl.get(r.targetId) ?? null) : null,
     status: r.status,
     priority: severity(r.reason) === 0 ? "URGENT" : severity(r.reason) === 1 ? "HIGH" : "NORMAL",
     assignedToMe: r.assignedToId === staffId,
@@ -168,6 +197,7 @@ export const actionSchema = z.object({
 
 export async function takeAction(staffId: string, raw: unknown) {
   const input = actionSchema.parse(raw);
+  const purgeAfter: string[] = [];
   await db.$transaction(async (tx) => {
     const report = input.reportId
       ? await tx.report.findUnique({ where: { id: input.reportId } })
@@ -206,8 +236,9 @@ export async function takeAction(staffId: string, raw: unknown) {
       case "remove_message":
         await tx.message.update({
           where: { id: input.contentId ?? report?.targetId ?? "" },
-          data: { deletedAt: new Date(), body: "" },
+          data: { deletedAt: new Date(), body: "", gifId: null },
         });
+        purgeAfter.push(input.contentId ?? report?.targetId ?? "");
         break;
       case "remove_circle": {
         const circleId = input.contentId ?? report?.targetId ?? "";
@@ -264,6 +295,7 @@ export async function takeAction(staffId: string, raw: unknown) {
       metadata: { reasonCode: input.reasonCode, reportId: report?.id ?? null },
     });
   });
+  for (const id of purgeAfter) await purgeMessageMedia(id);
 }
 
 /** Minimal user summary. No messages, no crushes, no lifestyle, no DOB (age band only). */

@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { drainOutbox } from "@/lib/notifications/outbox";
 import { archiveEndedHangouts } from "@/lib/services/hangouts";
 import { db } from "@/lib/db";
+import { cleanupAbandonedAttachments } from "@/lib/services/attachments";
 
 /** Scheduled maintenance. Requires `Authorization: Bearer $CRON_SECRET`; disabled if unset. */
 export async function POST(req: NextRequest) {
@@ -24,8 +25,10 @@ export async function POST(req: NextRequest) {
   const limits = await db.appRateLimit.deleteMany({
     where: { windowStart: { lt: new Date(Date.now() - 2 * 86400_000) } },
   });
+  const attachments = await cleanupAbandonedAttachments();
   return NextResponse.json({
     delivered,
+    abandonedAttachments: attachments,
     archived,
     expiredVerifications: expired.count,
     expiredSessions: sessions.count,

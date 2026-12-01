@@ -11,6 +11,8 @@ import { enqueue, kickOutbox } from "@/lib/notifications/outbox";
 import { realtime } from "@/lib/realtime";
 import { READ_URL_TTL, storage } from "@/lib/storage";
 import { MESSAGE_MAX } from "@/lib/validation/domain";
+import { env } from "@/lib/env";
+import { GIF_ID, gifs, gifsEnabled, gifUrl } from "@/lib/gifs";
 import { miniProfiles } from "./profile-dto";
 import { moderateText } from "./spark";
 
@@ -101,7 +103,9 @@ export async function listConversations(userId: string) {
                   ? "Message deleted"
                   : last.type === "IMAGE"
                     ? "📷 Photo"
-                    : last.body.slice(0, 80),
+                    : last.type === "GIF"
+                      ? "GIF"
+                      : last.body.slice(0, 80),
                 at: last.createdAt,
                 mine: last.senderId === userId,
               }
@@ -131,9 +135,17 @@ export async function conversationDetail(userId: string, conversationId: string)
           ? { hangoutId: c.hangoutId }
           : { circleId: c.circleId };
   const meReceipts = m.readReceipts;
+  const groupName =
+    c.kind === "HANGOUT" && c.hangoutId
+      ? (await db.hangout.findUnique({ where: { id: c.hangoutId }, select: { title: true } }))
+          ?.title
+      : c.kind === "GROUP" && c.circleId
+        ? (await db.circle.findUnique({ where: { id: c.circleId }, select: { name: true } }))?.name
+        : null;
   return {
     id: c.id,
     kind: c.kind,
+    groupName: groupName ?? null,
     archived: !!c.archivedAt,
     muted: !!m.mutedUntil && m.mutedUntil > new Date(),
     ...extra,
@@ -208,7 +220,7 @@ const messageInclude = {
   replyTo: { select: { id: true, body: true, senderId: true, deletedAt: true } },
   attachments: {
     where: { scanStatus: "CLEAN" as const },
-    select: { id: true, objectKey: true, mimeType: true },
+    select: { id: true, objectKey: true, mimeType: true, width: true, height: true },
   },
 } satisfies Prisma.MessageInclude;
 
@@ -223,6 +235,7 @@ async function present(rows: Row[], userId: string) {
       mine: m.senderId === userId,
       type: m.type,
       body: m.deletedAt ? "" : m.body,
+      gif: m.gifId && !m.deletedAt ? { id: m.gifId, url: gifUrl(m.gifId) } : null,
       deleted: !!m.deletedAt,
       createdAt: m.createdAt,
       replyTo: m.replyTo
@@ -247,20 +260,33 @@ async function present(rows: Row[], userId: string) {
               id: a.id,
               url: await s.readUrl(a.objectKey, READ_URL_TTL),
               mimeType: a.mimeType,
+              width: a.width,
+              height: a.height,
             })),
           ),
     })),
   );
 }
 
-export const sendSchema = z.object({
-  clientMessageId: z.string().min(8).max(64),
-  body: z.string().trim().min(1).max(MESSAGE_MAX),
-  replyToId: z.string().optional().nullable(),
-});
+export const sendSchema = z
+  .object({
+    clientMessageId: z.string().min(8).max(64),
+    body: z.string().trim().max(MESSAGE_MAX).default(""),
+    replyToId: z.string().optional().nullable(),
+    attachmentId: z.string().optional().nullable(),
+    gifId: z.string().regex(GIF_ID).optional().nullable(),
+  })
+  .refine((v) => v.body.length > 0 || v.attachmentId || v.gifId, {
+    message: "Message can't be empty",
+    path: ["body"],
+  })
+  .refine((v) => !(v.attachmentId && v.gifId), {
+    message: "Send a photo or a GIF, not both",
+    path: ["gifId"],
+  });
 
 /** Checks the relationship behind a conversation is still live (match/friendship/hangout). */
-async function assertCanWrite(
+export async function assertCanWrite(
   tx: Tx,
   userId: string,
   c: {
@@ -317,7 +343,14 @@ export async function sendMessage(userId: string, conversationId: string, raw: u
     return { id: existing.id, duplicate: true };
   }
   await rateLimit(`msg:${userId}`, 40, 60);
-  const body = moderateText(input.body);
+  const body = input.body ? moderateText(input.body) : "";
+  if (input.attachmentId && !env().FEATURE_CHAT_IMAGES)
+    throw new AppError("FORBIDDEN", "Photos in chat aren't available yet");
+  if (input.gifId) {
+    if (!gifsEnabled()) throw new AppError("FORBIDDEN", "GIFs aren't available yet");
+    if (!(await gifs().get(input.gifId)))
+      throw new AppError("VALIDATION", "That GIF isn't available");
+  }
   try {
     const msg = await db.$transaction(async (tx) => {
       const member = await requireConversationMember(userId, conversationId, tx);
@@ -332,10 +365,31 @@ export async function sendMessage(userId: string, conversationId: string, raw: u
           conversationId,
           senderId: userId,
           body,
+          type: input.attachmentId ? "IMAGE" : input.gifId ? "GIF" : "TEXT",
+          gifId: input.gifId ?? null,
           clientMessageId: input.clientMessageId,
           replyToId: input.replyToId ?? null,
         },
       });
+      if (input.attachmentId) {
+        // Only the uploader's own, scanned-clean, unsent image for THIS conversation. The
+        // conditional update also stops one upload being attached to two messages.
+        const claimed = await tx.attachment.updateMany({
+          where: {
+            id: input.attachmentId,
+            uploaderId: userId,
+            conversationId,
+            scanStatus: "CLEAN",
+            messageId: null,
+          },
+          data: { messageId: m.id },
+        });
+        if (claimed.count !== 1)
+          throw new AppError(
+            "VALIDATION",
+            "That photo isn't ready to send. Try attaching it again.",
+          );
+      }
       await tx.conversation.update({
         where: { id: conversationId },
         data: { lastMessageAt: m.createdAt },
@@ -424,7 +478,24 @@ export async function deleteOwnMessage(userId: string, conversationId: string, m
   const msg = await db.message.findUnique({ where: { id: messageId } });
   if (!msg || msg.conversationId !== conversationId || msg.senderId !== userId)
     throw new AppError("NOT_FOUND", "Message not found");
-  await db.message.update({ where: { id: messageId }, data: { deletedAt: new Date(), body: "" } });
+  await db.message.update({
+    where: { id: messageId },
+    data: { deletedAt: new Date(), body: "", gifId: null },
+  });
+  await purgeMessageMedia(messageId);
+}
+
+/** Deleting a message deletes its image from storage too, not just the reference to it. */
+export async function purgeMessageMedia(messageId: string) {
+  const atts = await db.attachment.findMany({
+    where: { messageId },
+    select: { id: true, objectKey: true },
+  });
+  for (const a of atts)
+    await storage()
+      .delete(a.objectKey)
+      .catch(() => {});
+  if (atts.length) await db.attachment.deleteMany({ where: { id: { in: atts.map((a) => a.id) } } });
 }
 
 export async function markRead(userId: string, conversationId: string, messageId: string) {

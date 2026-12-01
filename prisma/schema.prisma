@@ -258,6 +258,7 @@ enum MemberStatus {
 enum MessageType {
   TEXT
   IMAGE
+  GIF
   SYSTEM
 }
 
@@ -768,6 +769,7 @@ model Conversation {
   lastMessageAt DateTime?
   members       ConversationMember[]
   messages      Message[]
+  attachments   Attachment[]
 
   @@index([lastMessageAt])
   @@map("conversation")
@@ -804,6 +806,8 @@ model Message {
   replyTo         Message?     @relation("Reply", fields: [replyToId], references: [id], onDelete: SetNull)
   replies         Message[]    @relation("Reply")
   clientMessageId String
+  // GIF messages reference a provider id; media is proxied by the server, never hot-linked.
+  gifId           String?
   createdAt       DateTime     @default(now())
   deletedAt       DateTime?
   reactions       Reaction[]
@@ -828,17 +832,24 @@ model Reaction {
 }
 
 model Attachment {
-  id         String     @id @default(uuid(7))
-  messageId  String?
-  message    Message?   @relation(fields: [messageId], references: [id], onDelete: Cascade)
-  uploaderId String
-  uploader   User       @relation(fields: [uploaderId], references: [id], onDelete: Cascade)
-  objectKey  String     @unique
-  mimeType   String
-  sizeBytes  Int
-  scanStatus ScanStatus @default(PENDING)
-  createdAt  DateTime   @default(now())
+  id             String        @id @default(uuid(7))
+  // Bound to one conversation at upload time; can only be sent there, by the uploader.
+  conversationId String?
+  conversation   Conversation? @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  messageId      String?       @unique
+  message        Message?      @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  uploaderId     String
+  uploader       User          @relation(fields: [uploaderId], references: [id], onDelete: Cascade)
+  objectKey      String        @unique
+  mimeType       String
+  sizeBytes      Int
+  width          Int?
+  height         Int?
+  scanStatus     ScanStatus    @default(PENDING)
+  createdAt      DateTime      @default(now())
 
+  @@index([conversationId, uploaderId])
+  @@index([scanStatus, createdAt])
   @@map("attachment")
 }
 

@@ -108,7 +108,7 @@ export async function listBlocked(actorId: string) {
 }
 
 export const reportSchema = z.object({
-  targetType: z.enum(["USER", "MESSAGE", "HANGOUT", "PHOTO", "PROMPT_ANSWER"]),
+  targetType: z.enum(["USER", "MESSAGE", "HANGOUT", "PHOTO", "PROMPT_ANSWER", "CIRCLE"]),
   targetId: z.string().min(1),
   reason: z.enum(REPORT_REASONS.map((r) => r.value) as [string, ...string[]]),
   details: z.string().trim().max(1000).optional(),
@@ -155,6 +155,22 @@ export async function createReport(reporterId: string, raw: unknown) {
       targetUserId =
         (await db.promptAnswer.findUnique({ where: { id: input.targetId } }))?.userId ?? null;
       break;
+    case "CIRCLE": {
+      // Only circles the reporter can see: open ones, or ones they belong to / were invited to.
+      const c = await db.circle.findFirst({
+        where: {
+          id: input.targetId,
+          removedAt: null,
+          OR: [
+            { visibility: "OPEN" },
+            { members: { some: { userId: reporterId, status: { in: ["ACTIVE", "INVITED"] } } } },
+          ],
+        },
+        select: { createdById: true },
+      });
+      targetUserId = c?.createdById ?? null;
+      break;
+    }
   }
   if (!targetUserId) throw new AppError("NOT_FOUND", "Not found");
   if (targetUserId === reporterId) throw new AppError("VALIDATION", "You can't report yourself");

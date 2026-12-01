@@ -19,7 +19,7 @@ export function ReportSheet({
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
-  targetType: "USER" | "MESSAGE" | "HANGOUT" | "PHOTO" | "PROMPT_ANSWER";
+  targetType: "USER" | "MESSAGE" | "HANGOUT" | "PHOTO" | "PROMPT_ANSWER" | "CIRCLE";
   targetId: string;
   name?: string;
   evidenceMessageIds?: string[];

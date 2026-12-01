@@ -10,12 +10,15 @@ import { staffDecideEligibility } from "@/lib/eligibility/service";
 export async function reportQueue(
   staffId: string,
   status: "OPEN" | "IN_REVIEW" | "ACTIONED" | "DISMISSED" = "OPEN",
+  opts: { mine?: boolean } = {},
 ) {
   const rows = await db.report.findMany({
-    where: { status },
+    where: { status, ...(opts.mine ? { assignedToId: staffId } : {}) },
+    // Most severe reasons first, then oldest. Severity order is a proposed default (see DECISIONS).
     orderBy: { createdAt: "asc" },
     take: 100,
   });
+  rows.sort((a, b) => severity(a.reason) - severity(b.reason));
   await audit(db, {
     actorId: staffId,
     action: "admin.view_report_queue",
@@ -31,8 +34,117 @@ export async function reportQueue(
     details: r.details,
     evidence: r.evidence,
     status: r.status,
+    priority: severity(r.reason) === 0 ? "URGENT" : severity(r.reason) === 1 ? "HIGH" : "NORMAL",
+    assignedToMe: r.assignedToId === staffId,
+    assigned: !!r.assignedToId,
     createdAt: r.createdAt,
   }));
+}
+
+const URGENT = new Set(["UNDERAGE", "EXPLOITATION", "NONCONSENSUAL_IMAGERY"]);
+const HIGH = new Set(["UNSAFE_MEETUP", "HARASSMENT", "SUBSTANCE_PROCUREMENT", "HATE"]);
+function severity(reason: string) {
+  return URGENT.has(reason) ? 0 : HIGH.has(reason) ? 1 : 2;
+}
+
+/**
+ * Claim (or release) a report so two moderators don't work the same case. Claiming moves it to
+ * IN_REVIEW; releasing returns it to OPEN. Only the claimant (or an admin) can release.
+ */
+export async function claimReport(
+  staffId: string,
+  role: "MODERATOR" | "ADMIN",
+  reportId: string,
+  release = false,
+) {
+  await db.$transaction(async (tx) => {
+    const r = await tx.report.findUnique({ where: { id: reportId } });
+    if (!r) throw new AppError("NOT_FOUND", "Report not found");
+    if (r.targetUserId === staffId)
+      throw new AppError("FORBIDDEN", "You can't review a report about yourself");
+    if (release) {
+      if (r.status !== "IN_REVIEW") throw new AppError("CONFLICT", "Report isn't claimed");
+      if (r.assignedToId !== staffId && role !== "ADMIN")
+        throw new AppError("FORBIDDEN", "Only the moderator who claimed it can release it");
+      await tx.report.update({
+        where: { id: r.id },
+        data: { status: "OPEN", assignedToId: null },
+      });
+    } else {
+      // Conditional update: two moderators claiming at once can't both win.
+      const res = await tx.report.updateMany({
+        where: { id: r.id, status: "OPEN", assignedToId: null },
+        data: { status: "IN_REVIEW", assignedToId: staffId },
+      });
+      if (res.count === 0) throw new AppError("CONFLICT", "Someone else already claimed this");
+    }
+    await audit(tx, {
+      actorId: staffId,
+      action: release ? "report.released" : "report.claimed",
+      targetType: "report",
+      targetId: r.id,
+    });
+  });
+}
+
+/**
+ * Aggregate counts only, for the pilot metrics in the PRD. No per-user rows, no message content,
+ * no crush, lifestyle or verification detail. Small counts are reported as "<5" so a single
+ * person's state can't be inferred from the dashboard.
+ */
+export async function overview(staffId: string) {
+  const weekAgo = new Date(Date.now() - 7 * 86400_000);
+  const [
+    profiles,
+    completed,
+    verified,
+    activeWeek,
+    matchesWeek,
+    friendshipsWeek,
+    hangoutsWeek,
+    openReports,
+    inReview,
+    resolved,
+  ] = await Promise.all([
+    db.profile.count({ where: { isDemo: false, status: { not: "DELETED" } } }),
+    db.profile.count({ where: { isDemo: false, onboardingCompletedAt: { not: null } } }),
+    db.eligibility.count({
+      where: { photoStatus: "PASSED", user: { profile: { isDemo: false } } },
+    }),
+    db.profile.count({
+      where: { isDemo: false, status: "ACTIVE", lastActiveDay: { gte: weekAgo } },
+    }),
+    db.match.count({ where: { createdAt: { gte: weekAgo } } }),
+    db.friendship.count({ where: { createdAt: { gte: weekAgo } } }),
+    db.hangout.count({ where: { isDemo: false, startsAt: { gte: weekAgo, lte: new Date() } } }),
+    db.report.count({ where: { status: "OPEN" } }),
+    db.report.count({ where: { status: "IN_REVIEW" } }),
+    db.report.findMany({
+      where: { resolvedAt: { gte: new Date(Date.now() - 30 * 86400_000) } },
+      select: { createdAt: true, resolvedAt: true },
+    }),
+  ]);
+  const hours = resolved
+    .map((r) => (r.resolvedAt!.getTime() - r.createdAt.getTime()) / 3600_000)
+    .sort((a, b) => a - b);
+  const median = hours.length ? hours[Math.floor(hours.length / 2)]! : null;
+  await audit(db, { actorId: staffId, action: "admin.view_overview", targetType: "metrics" });
+  const k = (n: number) => (n > 0 && n < 5 ? "<5" : String(n));
+  return {
+    generatedAt: new Date().toISOString(),
+    members: k(profiles),
+    onboardingCompleted: k(completed),
+    onboardingRate: profiles >= 5 ? Math.round((completed / profiles) * 100) : null,
+    photoVerified: k(verified),
+    activeLast7Days: k(activeWeek),
+    matchesLast7Days: k(matchesWeek),
+    friendshipsLast7Days: k(friendshipsWeek),
+    hangoutsLast7Days: k(hangoutsWeek),
+    reportsOpen: openReports,
+    reportsInReview: inReview,
+    medianReportResolutionHours: median === null ? null : Math.round(median * 10) / 10,
+    reportsResolved30Days: resolved.length,
+  };
 }
 
 export const actionSchema = z.object({
@@ -47,6 +159,7 @@ export const actionSchema = z.object({
     "remove_prompt",
     "cancel_hangout",
     "remove_message",
+    "remove_circle",
   ]),
   reasonCode: z.string().min(2).max(40),
   notes: z.string().max(1000).optional(),
@@ -96,6 +209,25 @@ export async function takeAction(staffId: string, raw: unknown) {
           data: { deletedAt: new Date(), body: "" },
         });
         break;
+      case "remove_circle": {
+        const circleId = input.contentId ?? report?.targetId ?? "";
+        const c = await tx.circle.update({
+          where: { id: circleId },
+          data: { removedAt: new Date() },
+          include: { conversation: { select: { id: true } } },
+        });
+        if (c.conversation) {
+          await tx.conversation.update({
+            where: { id: c.conversation.id },
+            data: { archivedAt: new Date() },
+          });
+          await tx.conversationMember.updateMany({
+            where: { conversationId: c.conversation.id, status: "ACTIVE" },
+            data: { status: "REMOVED", leftAt: new Date() },
+          });
+        }
+        break;
+      }
       case "warn":
       case "dismiss":
         break;

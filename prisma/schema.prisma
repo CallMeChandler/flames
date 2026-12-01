@@ -321,6 +321,7 @@ enum ReportTargetType {
   HANGOUT
   PHOTO
   PROMPT_ANSWER
+  CIRCLE
 }
 
 enum ReportReason {
@@ -411,6 +412,7 @@ model Profile {
   updatedAt             DateTime      @updatedAt
 
   @@index([status])
+  @@index([status, lastActiveDay(sort: Desc), userId], map: "profile_discovery")
   @@map("profile")
 }
 
@@ -722,6 +724,8 @@ model Circle {
   createdBy   User             @relation(fields: [createdById], references: [id], onDelete: Cascade)
   isDemo      Boolean          @default(false)
   createdAt   DateTime         @default(now())
+  // Set by staff moderation. Removed circles disappear from listings and their chat closes.
+  removedAt   DateTime?
   members     CircleMember[]
   conversation Conversation?
 

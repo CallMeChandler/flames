@@ -12,6 +12,7 @@ import { useToast } from "@/components/ui/toast";
 import { cn } from "@/components/ui/cn";
 
 const TABS = [
+  ["overview", "Overview"],
   ["reports", "Report queue"],
   ["photos", "Photo review"],
   ["eligibility", "Eligibility"],
@@ -23,7 +24,7 @@ const TABS = [
 type Tab = (typeof TABS)[number][0];
 
 export default function Admin() {
-  const [tab, setTab] = useState<Tab>("reports");
+  const [tab, setTab] = useState<Tab>("overview");
   return (
     <div className="grid min-h-dvh md:grid-cols-[240px_1fr]">
       <aside className="border-line bg-surface border-b p-5 md:border-r md:border-b-0">
@@ -54,6 +55,7 @@ export default function Admin() {
         </p>
       </aside>
       <main id="main" className="min-w-0 p-6 md:p-10">
+        {tab === "overview" && <Overview />}
         {tab === "reports" && <Reports />}
         {tab === "photos" && <Photos />}
         {tab === "eligibility" && <Eligibility />}
@@ -75,8 +77,85 @@ function H({ title, sub }: { title: string; sub?: string }) {
   );
 }
 
+type Metrics = {
+  generatedAt: string;
+  members: string;
+  onboardingCompleted: string;
+  onboardingRate: number | null;
+  photoVerified: string;
+  activeLast7Days: string;
+  matchesLast7Days: string;
+  friendshipsLast7Days: string;
+  hangoutsLast7Days: string;
+  reportsOpen: number;
+  reportsInReview: number;
+  medianReportResolutionHours: number | null;
+  reportsResolved30Days: number;
+};
+function Overview() {
+  const q = useQuery({
+    queryKey: ["admin-overview"],
+    queryFn: () => api<Metrics>("/api/admin/overview"),
+  });
+  const d = q.data;
+  const tiles: [string, string, string?][] = d
+    ? [
+        ["Members", d.members, "excludes demo accounts"],
+        [
+          "Finished onboarding",
+          d.onboardingCompleted,
+          d.onboardingRate === null ? undefined : `${d.onboardingRate}% of members`,
+        ],
+        ["Photo verified", d.photoVerified],
+        ["Active, last 7 days", d.activeLast7Days],
+        ["New matches, 7 days", d.matchesLast7Days],
+        ["New friendships, 7 days", d.friendshipsLast7Days],
+        ["Hangouts held, 7 days", d.hangoutsLast7Days],
+        ["Open reports", String(d.reportsOpen), `${d.reportsInReview} in review`],
+        [
+          "Median time to resolve",
+          d.medianReportResolutionHours === null ? "—" : `${d.medianReportResolutionHours} h`,
+          `${d.reportsResolved30Days} resolved in 30 days`,
+        ],
+      ]
+    : [];
+  return (
+    <>
+      <H
+        title="Overview"
+        sub="Aggregate counts only. Counts between 1 and 4 show as <5 so no individual can be singled out."
+      />
+      {q.isLoading ? (
+        <LoadingList />
+      ) : q.error ? (
+        <ErrorState error={q.error} onRetry={() => q.refetch()} />
+      ) : (
+        <>
+          <dl className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+            {tiles.map(([label, value, note]) => (
+              <div key={label} className="bg-surface ring-line rounded-[22px] p-5 ring-1">
+                <dt className="text-ink-2 text-sm">{label}</dt>
+                <dd className="display mt-1 text-3xl font-semibold tabular-nums">{value}</dd>
+                {note ? <dd className="text-ink-3 mt-1 text-xs">{note}</dd> : null}
+              </div>
+            ))}
+          </dl>
+          <p className="text-ink-3 mt-4 text-xs">
+            Generated {new Date(d!.generatedAt).toLocaleString()}. No chats, crushes, lifestyle
+            answers or verification details are counted here.
+          </p>
+        </>
+      )}
+    </>
+  );
+}
+
 type Report = {
   id: string;
+  priority: "URGENT" | "HIGH" | "NORMAL";
+  assigned: boolean;
+  assignedToMe: boolean;
+  status: string;
   targetType: string;
   targetId: string;
   targetUserId: string | null;
@@ -89,10 +168,22 @@ function Reports() {
   const qc = useQueryClient();
   const toast = useToast();
   const [status, setStatus] = useState("OPEN");
+  const [mine, setMine] = useState(false);
   const q = useQuery({
-    queryKey: ["admin-reports", status],
-    queryFn: () => api<{ items: Report[] }>(`/api/admin/reports?status=${status}`),
+    queryKey: ["admin-reports", status, mine],
+    queryFn: () =>
+      api<{ items: Report[] }>(`/api/admin/reports?status=${status}${mine ? "&mine=1" : ""}`),
   });
+  async function claim(r: Report, release: boolean) {
+    try {
+      await api(`/api/admin/reports/${r.id}/${release ? "release" : "claim"}`, { body: {} });
+      toast(release ? "Released back to the queue" : "Claimed — it's in IN_REVIEW", "success");
+      setSel(null);
+      qc.invalidateQueries({ queryKey: ["admin-reports"] });
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Failed", "error");
+    }
+  }
   const [sel, setSel] = useState<Report | null>(null);
   const [action, setAction] = useState("dismiss");
   const [reason, setReason] = useState("");
@@ -118,16 +209,22 @@ function Reports() {
         title="Report queue"
         sub="Oldest first. Evidence is only what the reporter chose to share."
       />
-      <Select
-        aria-label="Status filter"
-        className="mb-4 max-w-48"
-        value={status}
-        onChange={(e) => setStatus(e.target.value)}
-      >
-        {["OPEN", "IN_REVIEW", "ACTIONED", "DISMISSED"].map((s) => (
-          <option key={s}>{s}</option>
-        ))}
-      </Select>
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <Select
+          aria-label="Status filter"
+          className="max-w-48"
+          value={status}
+          onChange={(e) => setStatus(e.target.value)}
+        >
+          {["OPEN", "IN_REVIEW", "ACTIONED", "DISMISSED"].map((s) => (
+            <option key={s}>{s}</option>
+          ))}
+        </Select>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} />
+          Assigned to me
+        </label>
+      </div>
       <div className="grid gap-6 lg:grid-cols-[1fr_420px]">
         <div>
           {q.isLoading ? (
@@ -147,12 +244,27 @@ function Reports() {
                       sel?.id === r.id ? "ring-coral" : "ring-line",
                     )}
                   >
-                    <div className="flex justify-between text-sm">
-                      <strong>{r.reason}</strong>
+                    <div className="flex justify-between gap-2 text-sm">
+                      <span className="flex items-center gap-2">
+                        {r.priority !== "NORMAL" ? (
+                          <span
+                            className={cn(
+                              "rounded-full px-2 py-0.5 text-xs font-semibold",
+                              r.priority === "URGENT"
+                                ? "text-danger-ink ring-1 ring-current"
+                                : "bg-surface-2 text-ink ring-line ring-1",
+                            )}
+                          >
+                            {r.priority === "URGENT" ? "Urgent" : "High"}
+                          </span>
+                        ) : null}
+                        <strong>{r.reason}</strong>
+                      </span>
                       <span className="text-ink-3">{new Date(r.createdAt).toLocaleString()}</span>
                     </div>
                     <p className="text-ink-2 mt-1 text-sm">
                       {r.targetType} · target user {r.targetUserId?.slice(0, 8)}…
+                      {r.assignedToMe ? " · yours" : r.assigned ? " · claimed" : ""}
                     </p>
                   </button>
                 </li>
@@ -162,7 +274,18 @@ function Reports() {
         </div>
         {sel ? (
           <div className="bg-surface ring-line space-y-4 rounded-[22px] p-5 ring-1">
-            <h2 className="font-semibold">Report {sel.id.slice(0, 8)}</h2>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-semibold">Report {sel.id.slice(0, 8)}</h2>
+              {sel.status === "OPEN" ? (
+                <Button size="sm" variant="secondary" onClick={() => claim(sel, false)}>
+                  Claim
+                </Button>
+              ) : sel.status === "IN_REVIEW" && sel.assignedToMe ? (
+                <Button size="sm" variant="ghost" onClick={() => claim(sel, true)}>
+                  Release
+                </Button>
+              ) : null}
+            </div>
             {sel.details ? <p className="text-sm whitespace-pre-wrap">{sel.details}</p> : null}
             {sel.evidence.length ? (
               <div>
@@ -199,6 +322,7 @@ function Reports() {
                     "remove_prompt",
                     "cancel_hangout",
                     "remove_message",
+                    "remove_circle",
                   ].map((a) => (
                     <option key={a}>{a}</option>
                   ))}

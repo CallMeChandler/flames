@@ -16,7 +16,8 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   fullyParallel: false,
   workers: 1,
-  reporter: [["list"]],
+  // In CI, the "github" reporter turns each failure into a public annotation on the run.
+  reporter: process.env.CI ? [["github"], ["list"]] : [["list"]],
   use: { baseURL: URL, trace: "retain-on-failure" },
   projects: [
     {

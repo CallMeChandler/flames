@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { clearMail } from "./helpers";
 
 test("landing explains privacy, 18+ and install, with no CSP violations", async ({ page }) => {
   const violations: string[] = [];
@@ -42,4 +43,24 @@ test("APIs reject unauthenticated and cross-site requests", async ({ request, ba
 test("protected pages redirect to sign-in", async ({ page }) => {
   await page.goto("/discover");
   await expect(page).toHaveURL(/\/sign-in/);
+});
+
+test("an email typed before the page finishes loading still gets a code", async ({ page }) => {
+  // Slow phones: the user can type before JavaScript has loaded and taken over the form.
+  const email = `early-${Date.now()}@example.test`;
+  await clearMail(email);
+  let release!: () => void;
+  const gate = new Promise<void>((r) => (release = r));
+  // Hold back JavaScript only (CSS still loads, so the server-rendered form is visible).
+  await page.route(/\/_next\/static\/chunks\/.*\.js(\?|$)/, async (route) => {
+    await gate;
+    await route.continue();
+  });
+  await page.goto("/sign-in", { waitUntil: "commit" });
+  await page.getByLabel("Email").waitFor();
+  await page.getByLabel("Email").fill(email);
+  release();
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Send code" }).click();
+  await expect(page.getByRole("heading", { name: "Check your inbox." })).toBeVisible();
 });

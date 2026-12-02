@@ -15,13 +15,18 @@ export function SignInForm({ demo }: { demo: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const codeRef = useRef<HTMLInputElement>(null);
 
-  async function sendCode(e?: React.FormEvent) {
+  async function sendCode(e?: React.FormEvent<HTMLFormElement>) {
     e?.preventDefault();
     setError(null);
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setError("Enter a valid email address");
+    // Read the field itself, not only React state: text typed before the page finished loading
+    // (slow phones, Safari) is in the input but never reached onChange.
+    const typed = e ? String(new FormData(e.currentTarget).get("email") ?? "") : "";
+    const value = (typed || email).trim().toLowerCase();
+    if (value !== email) setEmail(value);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return setError("Enter a valid email address");
     setBusy(true);
     const { error } = await authClient.emailOtp.sendVerificationOtp({
-      email: email.trim().toLowerCase(),
+      email: value,
       type: "sign-in",
     });
     setBusy(false);
@@ -79,6 +84,7 @@ export function SignInForm({ demo }: { demo: boolean }) {
               <Input
                 {...p}
                 type="email"
+                name="email"
                 inputMode="email"
                 autoComplete="email"
                 autoCapitalize="none"

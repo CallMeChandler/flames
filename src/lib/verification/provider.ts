@@ -9,7 +9,7 @@ import {
 } from "@aws-sdk/client-rekognition";
 import { STSClient, AssumeRoleCommand } from "@aws-sdk/client-sts";
 import sharp from "sharp";
-import { env } from "@/lib/env";
+import { env, rekognitionRegion } from "@/lib/env";
 import { db } from "@/lib/db";
 
 export type LivenessResult = {
@@ -46,7 +46,7 @@ export interface VerificationProvider {
 // ─────────────── AWS Rekognition Face Liveness + CompareFaces ───────────────
 let rek: RekognitionClient | undefined;
 function rekognition() {
-  rek ??= new RekognitionClient({ region: env().AWS_REGION });
+  rek ??= new RekognitionClient({ region: rekognitionRegion() });
   return rek;
 }
 
@@ -66,7 +66,7 @@ const awsProvider: VerificationProvider = {
     if (!e.AWS_LIVENESS_CLIENT_ROLE_ARN)
       throw new Error("AWS_LIVENESS_CLIENT_ROLE_ARN not configured");
     // Short-lived credentials scoped to StartFaceLivenessSession only (session policy narrows role).
-    const sts = new STSClient({ region: e.AWS_REGION });
+    const sts = new STSClient({ region: rekognitionRegion() });
     const out = await sts.send(
       new AssumeRoleCommand({
         RoleArn: e.AWS_LIVENESS_CLIENT_ROLE_ARN,
@@ -85,7 +85,7 @@ const awsProvider: VerificationProvider = {
       throw new Error("no credentials");
     return {
       provider: "aws",
-      region: e.AWS_REGION!,
+      region: rekognitionRegion()!,
       credentials: {
         accessKeyId: c.AccessKeyId,
         secretAccessKey: c.SecretAccessKey,

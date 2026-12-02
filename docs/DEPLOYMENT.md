@@ -14,20 +14,34 @@ Keep secrets separate per environment. Never point a preview deployment at the p
 
 ## 2. Provider setup order (each needs account confirmation first)
 
-1. **Neon**: create a project and a `staging` branch. Copy the **pooled** connection string into `DATABASE_URL` and the **direct** one into `DIRECT_URL`. Use `DB_DRIVER=neon` on serverless hosts.
+1. **Neon** ✅ *(staging done 2026-12-02: project `flames`, `aws-ap-southeast-1`, PostgreSQL 18, branches `staging` (migrated) and `production` (empty))*: create a project and a `staging` branch. Copy the **pooled** connection string into `DATABASE_URL` and the **direct** one into `DIRECT_URL`. Use `DB_DRIVER=neon` on serverless hosts.
 2. **Migrations**: run `pnpm db:deploy` against `DIRECT_URL` from a trusted machine or a CI release step. Never run `prisma migrate dev` or `db push` against Neon.
-3. **Cloudflare R2**: create a private bucket with no public access. Make an API token scoped to that bucket only. Set the `R2_*` variables, then add the bucket's endpoint to the CSP `img-src`/`connect-src` if it differs from the default in `src/proxy.ts`. Add a CORS rule allowing `PUT` from `APP_URL` only.
-4. **Email**: use Resend (or swap the adapter) with a verified sending domain. Set `EMAIL_PROVIDER=resend`, `EMAIL_PROVIDER_API_KEY` and `EMAIL_FROM`.
-5. **Ably**: create one app per environment. The server key goes in `ABLY_API_KEY`; clients only ever receive short-lived subscribe-only tokens.
+3. **Photo storage** ✅ *(staging: Neon Object Storage, private bucket `flames-media` on branch `staging`, verified 2026-12-02)*: `STORAGE_PROVIDER=s3`. Create the bucket with `npx neon@latest bucket create flames-media --branch <branch>` (private by default), get the branch's storage credentials with `neon env pull --branch <branch> --file <tmp>`, and copy `AWS_ENDPOINT_URL_S3/AWS_REGION/AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY` into `S3_ENDPOINT/S3_REGION/S3_ACCESS_KEY_ID/S3_SECRET_ACCESS_KEY`. Never use the `AWS_*` names: they would collide with the AWS account used for verification. Production needs its own bucket on the `production` branch. Neon buckets allow every origin by default; once the app URL is known, restrict CORS to it (`PutBucketCors`). **Egress note:** downloads count against Neon's free 5 GB/month transfer allowance, which is shared with the database. That's fine for staging, but a photo-heavy pilot will exceed it: either upgrade Neon or switch to R2 (no egress fees) by changing settings only. *Alternative: Cloudflare R2*: create a private bucket with no public access. Make an API token scoped to that bucket only. Set the `R2_*` variables, then add the bucket's endpoint to the CSP `img-src`/`connect-src` if it differs from the default in `src/proxy.ts`. Add a CORS rule allowing `PUT` from `APP_URL` only.
+4. **Email** ✅ *(staging: Gmail SMTP via Nodemailer, verified 2026-12-02)*: `EMAIL_PROVIDER=smtp` with `SMTP_HOST/PORT/SECURE/USER/PASSWORD` and `EMAIL_FROM`. For Gmail, use an **app password** (requires 2-Step Verification); a free Gmail sends ~500 emails a day, and the sender must be that address. Before launch, move to a sender on your own domain (Google Workspace, Brevo, Zoho, Amazon SES): only the `SMTP_*` values change. Check any account with `ENV_FILE=.env.staging pnpm email:test <you>`.
+5. **Ably** ✅ *(staging app verified 2026-12-02)*: create one app per environment. When creating the key, enable **only** Publish and Subscribe, restrict it to channels `user:*`, and turn on revocable tokens (the app's tokens last 30 minutes). Use the `@ably/pubsub-*` SDKs; MAU-priced accounts reject the old `ably` package. The server key goes in `ABLY_API_KEY`; clients only ever receive short-lived subscribe-only tokens.
 6. **AWS** (verification, and image moderation if chat photos are enabled): follow the outline in `README.md` → "AWS setup outline". Add `rekognition:DetectModerationLabels` to the server role if `FEATURE_CHAT_IMAGES=true`.
 7. **Web Push**: generate production VAPID keys once (`node -e "console.log(require('web-push').generateVAPIDKeys())"`). Changing them later invalidates every subscription.
 8. **GIFs** (optional): needs a privacy-reviewed provider. The GIPHY adapter is built; set `GIF_PROVIDER=giphy` and `GIPHY_API_KEY`.
 
 ## 3. Hosting (Vercel, proposed default)
 
+**Staging steps:**
+1. Import the GitHub repo in Vercel. Framework: Next.js; leave the defaults.
+2. Settings → Environment Variables → **Import .env**: paste the contents of the git-ignored `.env.vercel-staging`. It includes `ENABLE_EXPERIMENTAL_COREPACK=1`, so Vercel uses the pinned pnpm 12.
+3. Deploy. Then set `APP_URL` and `BETTER_AUTH_URL` to the real `https://…vercel.app` URL and redeploy.
+4. `vercel.json` pins functions to **Singapore (`sin1`)**, next to Neon, and schedules the maintenance cron **once a day**. The Hobby plan rejects anything more frequent: Vercel silently fails deployments with `*/15`. Use a 15-minute schedule only on Pro.
+5. After the first deploy:
+   - restrict the storage bucket's CORS to the Vercel URL;
+   - test sign-in on a phone;
+   - run the face check once AWS is unblocked.
+
+**AWS account type.** Accounts created through AWS's "new AWS experience" are pinned by an AWS-managed policy to one home region (US East (Ohio), Stockholm or Sydney). None of these offers Face Liveness. Use a classic account, or activate advanced features, so that `ap-south-1` (Mumbai) can be used.
+
+
 - Framework preset: Next.js. Install command: `pnpm install --frozen-lockfile`. Build: `pnpm build`.
 - Set every variable from `.env.example` in the project settings, scoped per environment.
 - `vercel.json` schedules `GET /api/cron/maintenance` every 15 minutes. Vercel sends `Authorization: Bearer $CRON_SECRET` automatically when `CRON_SECRET` is set. On a plan with daily-only crons, outbox delivery still happens inline after each request; the cron is the safety net for retries, expiry, archiving and retention.
+- **Function region:** set it to **Singapore (`sin1`)** so functions run next to the Neon database in `aws-ap-southeast-1`. Every request makes several database round trips, so this matters a lot.
 - The in-process dev realtime (`REALTIME_PROVIDER=dev`) does not work across serverless instances. Production must use Ably, and the config check enforces this.
 
 ## 4. First production boot checklist

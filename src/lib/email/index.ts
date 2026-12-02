@@ -1,4 +1,5 @@
 import "server-only";
+import nodemailer, { type Transporter } from "nodemailer";
 import { env } from "@/lib/env";
 import { db } from "@/lib/db";
 
@@ -44,8 +45,54 @@ const resendAdapter: EmailAdapter = {
   },
 };
 
+/**
+ * SMTP via Nodemailer. TLS is always used: implicit TLS on 465 (SMTP_SECURE=true) or mandatory
+ * STARTTLS otherwise, with certificate verification on. One pooled transport per process.
+ */
+let smtp: Transporter | undefined;
+function smtpTransport() {
+  const e = env();
+  smtp ??= nodemailer.createTransport({
+    host: e.SMTP_HOST,
+    port: e.SMTP_PORT,
+    secure: e.SMTP_SECURE,
+    requireTLS: !e.SMTP_SECURE,
+    auth: { user: e.SMTP_USER, pass: e.SMTP_PASSWORD },
+    pool: true,
+    maxConnections: 3,
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 20_000,
+  });
+  return smtp;
+}
+
+const smtpAdapter: EmailAdapter = {
+  name: "smtp",
+  async send(mail) {
+    try {
+      await smtpTransport().sendMail({
+        from: env().EMAIL_FROM,
+        to: mail.to,
+        subject: mail.subject,
+        text: mail.text,
+      });
+    } catch (err) {
+      // Never log the address or provider response body; just the error class/code.
+      const code = (err as { code?: string; responseCode?: number }) ?? {};
+      throw new Error(`email delivery failed (${code.code ?? code.responseCode ?? "SMTP"})`);
+    }
+  },
+};
+
+/** Connectivity/auth check without sending anything (used by `pnpm email:verify`). */
+export async function verifySmtp() {
+  return smtpTransport().verify();
+}
+
 export function emailAdapter(): EmailAdapter {
-  return env().EMAIL_PROVIDER === "resend" ? resendAdapter : devAdapter;
+  const p = env().EMAIL_PROVIDER;
+  return p === "resend" ? resendAdapter : p === "smtp" ? smtpAdapter : devAdapter;
 }
 
 export function otpEmail(otp: string): Omit<OutgoingEmail, "to"> {

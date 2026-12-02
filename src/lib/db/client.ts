@@ -13,22 +13,17 @@ function createClient() {
   return new PrismaClient({
     adapter,
     log: e.NODE_ENV === "development" ? ["warn", "error"] : ["error"],
+    // Defaults (2s wait / 5s run) are tight for a remote serverless database under contention;
+    // SERIALIZABLE retries in tx.ts handle conflicts, this only governs waiting for a connection.
+    transactionOptions: { maxWait: 10_000, timeout: 15_000 },
   });
 }
 
-const g = globalThis as unknown as {
-  __flamesPrisma?: PrismaClient;
-  __flamesPrismaCtor?: typeof PrismaClient;
-};
+const g = globalThis as unknown as { __flamesPrisma?: PrismaClient };
 
+/** One client per process (cached on globalThis so dev hot reloads don't open new pools).
+ *  After `prisma generate` in development, restart `pnpm dev` to pick up the new schema. */
 function client(): PrismaClient {
-  // In dev, `prisma generate` after a schema change hot-reloads the generated module; a client
-  // cached on globalThis would keep the old data model. Rebuild when the class identity changes.
-  if (g.__flamesPrisma && g.__flamesPrismaCtor !== PrismaClient) {
-    void g.__flamesPrisma.$disconnect().catch(() => {});
-    g.__flamesPrisma = undefined;
-  }
-  g.__flamesPrismaCtor = PrismaClient;
   g.__flamesPrisma ??= createClient();
   return g.__flamesPrisma;
 }

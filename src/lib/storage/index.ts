@@ -12,7 +12,7 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { env } from "@/lib/env";
 
 export interface StorageAdapter {
-  readonly name: "local" | "r2";
+  readonly name: "local" | "r2" | "s3";
   uploadUrl(key: string, mimeType: string, ttlSeconds: number): Promise<string>;
   readUrl(key: string, ttlSeconds: number): Promise<string>;
   get(key: string): Promise<Buffer | null>;
@@ -77,66 +77,90 @@ const localAdapter: StorageAdapter = {
   },
 };
 
-let r2Client: S3Client | undefined;
-function r2() {
-  const e = env();
-  r2Client ??= new S3Client({
-    region: "auto",
-    endpoint: `https://${e.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
-    credentials: { accessKeyId: e.R2_ACCESS_KEY_ID!, secretAccessKey: e.R2_SECRET_ACCESS_KEY! },
-  });
-  return r2Client;
+/**
+ * Private bucket over the S3 API (presigned URLs, short TTL, no public access). Used for
+ * Cloudflare R2 and for any S3-compatible store such as Neon Object Storage.
+ */
+function s3Adapter(
+  name: "r2" | "s3",
+  client: () => S3Client,
+  bucket: () => string,
+): StorageAdapter {
+  return {
+    name,
+    async uploadUrl(key, mimeType, ttl) {
+      return getSignedUrl(
+        client(),
+        new PutObjectCommand({ Bucket: bucket(), Key: key, ContentType: mimeType }),
+        { expiresIn: ttl },
+      );
+    },
+    async readUrl(key, ttl) {
+      return getSignedUrl(
+        client(),
+        new GetObjectCommand({
+          Bucket: bucket(),
+          Key: key,
+          ResponseCacheControl: "private, max-age=300",
+        }),
+        { expiresIn: ttl },
+      );
+    },
+    async get(key) {
+      try {
+        const out = await client().send(new GetObjectCommand({ Bucket: bucket(), Key: key }));
+        const bytes = await out.Body?.transformToByteArray();
+        return bytes ? Buffer.from(bytes) : null;
+      } catch {
+        return null;
+      }
+    },
+    async put(key, bytes, mimeType) {
+      await client().send(
+        new PutObjectCommand({ Bucket: bucket(), Key: key, Body: bytes, ContentType: mimeType }),
+      );
+    },
+    async delete(key) {
+      await client().send(new DeleteObjectCommand({ Bucket: bucket(), Key: key }));
+    },
+  };
 }
 
-/** Cloudflare R2 (S3-compatible) private bucket. No public bucket access; short-TTL presigned URLs. */
-const r2Adapter: StorageAdapter = {
-  name: "r2",
-  async uploadUrl(key, mimeType, ttl) {
-    return getSignedUrl(
-      r2(),
-      new PutObjectCommand({ Bucket: env().R2_BUCKET, Key: key, ContentType: mimeType }),
-      {
-        expiresIn: ttl,
-      },
-    );
+let r2Client: S3Client | undefined;
+const r2Adapter = s3Adapter(
+  "r2",
+  () => {
+    const e = env();
+    r2Client ??= new S3Client({
+      region: "auto",
+      endpoint: `https://${e.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+      credentials: { accessKeyId: e.R2_ACCESS_KEY_ID!, secretAccessKey: e.R2_SECRET_ACCESS_KEY! },
+    });
+    return r2Client;
   },
-  async readUrl(key, ttl) {
-    return getSignedUrl(
-      r2(),
-      new GetObjectCommand({
-        Bucket: env().R2_BUCKET,
-        Key: key,
-        ResponseCacheControl: "private, max-age=300",
-      }),
-      { expiresIn: ttl },
-    );
+  () => env().R2_BUCKET!,
+);
+
+let s3Client: S3Client | undefined;
+const genericS3Adapter = s3Adapter(
+  "s3",
+  () => {
+    const e = env();
+    // Credentials are passed explicitly so the SDK never falls back to the AWS_* chain.
+    s3Client ??= new S3Client({
+      region: e.S3_REGION,
+      endpoint: e.S3_ENDPOINT,
+      forcePathStyle: e.S3_FORCE_PATH_STYLE,
+      credentials: { accessKeyId: e.S3_ACCESS_KEY_ID!, secretAccessKey: e.S3_SECRET_ACCESS_KEY! },
+    });
+    return s3Client;
   },
-  async get(key) {
-    try {
-      const out = await r2().send(new GetObjectCommand({ Bucket: env().R2_BUCKET, Key: key }));
-      const bytes = await out.Body?.transformToByteArray();
-      return bytes ? Buffer.from(bytes) : null;
-    } catch {
-      return null;
-    }
-  },
-  async put(key, bytes, mimeType) {
-    await r2().send(
-      new PutObjectCommand({
-        Bucket: env().R2_BUCKET,
-        Key: key,
-        Body: bytes,
-        ContentType: mimeType,
-      }),
-    );
-  },
-  async delete(key) {
-    await r2().send(new DeleteObjectCommand({ Bucket: env().R2_BUCKET, Key: key }));
-  },
-};
+  () => env().S3_BUCKET!,
+);
 
 export function storage(): StorageAdapter {
-  return env().STORAGE_PROVIDER === "r2" ? r2Adapter : localAdapter;
+  const p = env().STORAGE_PROVIDER;
+  return p === "r2" ? r2Adapter : p === "s3" ? genericS3Adapter : localAdapter;
 }
 
 export const READ_URL_TTL = 300;

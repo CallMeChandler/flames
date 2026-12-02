@@ -26,8 +26,15 @@ const schema = z.object({
   DB_DRIVER: z.enum(["pg", "neon"]).default("pg"),
   BETTER_AUTH_SECRET: z.string().min(32, "BETTER_AUTH_SECRET must be at least 32 characters"),
   BETTER_AUTH_URL: optionalString,
-  EMAIL_PROVIDER: z.enum(["dev", "resend"]).default("dev"),
+  EMAIL_PROVIDER: z.enum(["dev", "resend", "smtp"]).default("dev"),
   EMAIL_PROVIDER_API_KEY: optionalString,
+  // SMTP via Nodemailer (any provider: Gmail/Workspace, Zoho, Brevo, Amazon SES, …).
+  SMTP_HOST: optionalString,
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+  /** true = implicit TLS (port 465). false = STARTTLS, which is then required (port 587). */
+  SMTP_SECURE: bool,
+  SMTP_USER: optionalString,
+  SMTP_PASSWORD: optionalString,
   EMAIL_FROM: z.string().default("FLAMES <no-reply@example.invalid>"),
   GOOGLE_CLIENT_ID: optionalString,
   GOOGLE_CLIENT_SECRET: optionalString,
@@ -35,7 +42,21 @@ const schema = z.object({
   LAUNCH_ELIGIBILITY_APPROVED: bool,
   REALTIME_PROVIDER: z.enum(["dev", "ably"]).default("dev"),
   ABLY_API_KEY: optionalString,
-  STORAGE_PROVIDER: z.enum(["local", "r2"]).default("local"),
+  STORAGE_PROVIDER: z.enum(["local", "r2", "s3"]).default("local"),
+  // Any S3-compatible private bucket (Neon Object Storage, AWS S3, MinIO, …). Deliberately not
+  // the AWS_* names: those belong to the AWS account used for verification.
+  S3_ENDPOINT: z
+    .url()
+    .optional()
+    .or(z.literal("").transform(() => undefined)),
+  S3_REGION: optionalString,
+  S3_BUCKET: optionalString,
+  S3_ACCESS_KEY_ID: optionalString,
+  S3_SECRET_ACCESS_KEY: optionalString,
+  S3_FORCE_PATH_STYLE: z
+    .enum(["true", "false", ""])
+    .optional()
+    .transform((v) => v !== "false"),
   STORAGE_SIGNING_SECRET: z.string().min(32),
   R2_ACCOUNT_ID: optionalString,
   R2_ACCESS_KEY_ID: optionalString,
@@ -43,6 +64,10 @@ const schema = z.object({
   R2_BUCKET: optionalString,
   VERIFICATION_PROVIDER: z.enum(["mock", "aws"]).default("mock"),
   AWS_REGION: optionalString,
+  // Region for Rekognition (liveness, face compare, image moderation). Separate from AWS_REGION
+  // because Vercel sets AWS_REGION to the function's own region. Face Liveness is only offered
+  // in some regions (e.g. ap-south-1 Mumbai); see docs/DEPLOYMENT.md.
+  REKOGNITION_REGION: optionalString,
   AWS_ROLE_ARN: optionalString,
   AWS_LIVENESS_CLIENT_ROLE_ARN: optionalString,
   FACE_SIMILARITY_THRESHOLD: z.coerce.number().min(80).max(100).default(95),
@@ -107,19 +132,42 @@ export function parseEnv(source: Record<string, string | undefined>): ServerEnv 
       problems.push("ELIGIBILITY_PROVIDER=dev_self_declaration is not allowed in production");
     if (env.EMAIL_PROVIDER === "resend" && !env.EMAIL_PROVIDER_API_KEY)
       problems.push("EMAIL_PROVIDER_API_KEY is required");
+    if (env.EMAIL_PROVIDER === "smtp" && !(env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASSWORD))
+      problems.push("SMTP_HOST, SMTP_USER and SMTP_PASSWORD are required for EMAIL_PROVIDER=smtp");
+    if (/example\.invalid/.test(env.EMAIL_FROM))
+      problems.push("EMAIL_FROM must be a real sender address");
     if (
       env.STORAGE_PROVIDER === "r2" &&
       !(env.R2_ACCOUNT_ID && env.R2_ACCESS_KEY_ID && env.R2_SECRET_ACCESS_KEY && env.R2_BUCKET)
     )
       problems.push("R2_* credentials are required");
-    if (env.VERIFICATION_PROVIDER === "aws" && !env.AWS_REGION)
-      problems.push("AWS_REGION is required");
+    if (
+      env.STORAGE_PROVIDER === "s3" &&
+      !(
+        env.S3_ENDPOINT &&
+        env.S3_REGION &&
+        env.S3_BUCKET &&
+        env.S3_ACCESS_KEY_ID &&
+        env.S3_SECRET_ACCESS_KEY
+      )
+    )
+      problems.push("S3_ENDPOINT, S3_REGION, S3_BUCKET and S3_* credentials are required");
+    if (env.STORAGE_PROVIDER === "s3" && env.S3_ENDPOINT && !env.S3_ENDPOINT.startsWith("https://"))
+      problems.push("S3_ENDPOINT must use https in production");
+    if (env.VERIFICATION_PROVIDER === "aws" && !(env.REKOGNITION_REGION ?? env.AWS_REGION))
+      problems.push("REKOGNITION_REGION is required");
+    if (env.VERIFICATION_PROVIDER === "aws" && !env.AWS_LIVENESS_CLIENT_ROLE_ARN)
+      problems.push("AWS_LIVENESS_CLIENT_ROLE_ARN is required");
     if (env.REALTIME_PROVIDER === "ably" && !env.ABLY_API_KEY)
       problems.push("ABLY_API_KEY is required");
     if (env.FEATURE_CHAT_IMAGES && env.IMAGE_MODERATION_PROVIDER === "mock")
       problems.push("FEATURE_CHAT_IMAGES requires IMAGE_MODERATION_PROVIDER=aws in production");
-    if (env.FEATURE_CHAT_IMAGES && env.IMAGE_MODERATION_PROVIDER === "aws" && !env.AWS_REGION)
-      problems.push("AWS_REGION is required for image moderation");
+    if (
+      env.FEATURE_CHAT_IMAGES &&
+      env.IMAGE_MODERATION_PROVIDER === "aws" &&
+      !(env.REKOGNITION_REGION ?? env.AWS_REGION)
+    )
+      problems.push("REKOGNITION_REGION is required for image moderation");
     if (env.FEATURE_GIFS && env.GIF_PROVIDER === "dev")
       problems.push("FEATURE_GIFS requires a real GIF_PROVIDER in production");
     if (env.FEATURE_GIFS && env.GIF_PROVIDER === "giphy" && !env.GIPHY_API_KEY)
@@ -149,6 +197,12 @@ export function env(): ServerEnv {
 /** Test helper: reset cached env after mutating process.env. */
 export function resetEnvCache() {
   cached = undefined;
+}
+
+/** Region for every Rekognition call. Liveness sessions must be read in the region that made them. */
+export function rekognitionRegion() {
+  const e = env();
+  return e.REKOGNITION_REGION ?? e.AWS_REGION;
 }
 
 export function isProduction() {

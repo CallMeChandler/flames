@@ -33,6 +33,25 @@ The session-2 E2E run reused the developer's running `pnpm dev` (`E2E_BASE_URL=h
 - **Real providers:** Rekognition image moderation, Ably, R2, Resend, Web Push delivery, GIPHY, and a Neon connection.
 - **Assistive technology:** a manual screen-reader audit (VoiceOver/TalkBack).
 
+### First real provider checks (2026-12-02)
+| Provider | What was run | Result |
+|---|---|---|
+| **Neon** (project `flames`, `aws-ap-southeast-1`, PG 18) | `prisma migrate deploy` to branch `staging` | ✅ all 5 migrations applied; `migrate status` up to date |
+| **Neon** + serverless driver (`DB_DRIVER=neon`) | full E2E suite against a temporary branch seeded with synthetic data, app running locally | ✅ 19/19, 0 server errors (temporary branch deleted afterwards) |
+| **Neon Object Storage** (private bucket `flames-media`) | adapter check on `staging`: put, get, presigned GET, unsigned GET refused (403), presigned PUT, CORS preflight, delete; then E2E onboarding (3 real photo uploads through the browser) and chat photo on a temporary branch | ✅ all passed, 7/7 E2E, 0 server errors, no CSP violations |
+| **Ably** (app `flames-staging`, key limited to Publish + Subscribe on `user:*`, revocable tokens) | direct check: server-minted device token connects, receives server events on its own channel, is refused another member's channel (40160) and refused publishing (40160); then a two-session E2E where a message appears for the other member without reload, plus the functional E2E set | ✅ all passed, 0 server errors, local SSE stream never used |
+| **Gmail SMTP** via Nodemailer | `pnpm email:test`, then a real sign-in code requested through the app | ✅ TLS login, accepted by Gmail; code stored, dev mailbox disabled |
+
+The first Neon run found a real bug: the dev-only "rebuild the DB client after `prisma generate`" change closed connection pools that other routes were still using. It was reverted, and transaction wait time was raised. The local driver had masked the bug.
+
+| **AWS Rekognition** (classic account, `ap-south-1` Mumbai) | direct checks: server creates and reads a Face Liveness session (no S3 output, no images stored); browser credentials are the liveness-client role, expire in 15 minutes, and are refused CreateFaceLivenessSession/DetectFaces; DetectFaces/CompareFaces/DetectModerationLabels work for the server; calls outside Mumbai are refused by our IAM policy. Opt-in browser test (`E2E_AWS_LIVENESS=1`, Chromium fake camera): session created, detector loaded under the CSP, camera streamed to `streaming-rekognition.ap-south-1` | ✅ all passed. A real face has **not** been tested yet (needs a phone over HTTPS) |
+
+The first AWS account was created through AWS's "new AWS experience". Those accounts are region-locked projects (Sydney here, where Face Liveness doesn't exist), so every call was blocked by an AWS-managed policy. It was replaced by a classic account. Delete the old account's access key.
+
+**Production-mode rehearsal:** the production build ran locally (`NODE_ENV=production`) with the full staging config. Startup config checks passed. Pages returned 200, `/api/catalog` returned 401 signed out, and `/dev/mailbox` returned 404. The cron ran against Neon, and the CSP and HSTS headers were present.
+
+All staging providers are now configured and verified. Remaining: deploy to Vercel, then real-device tests (face check with a real face, camera, install). Photo storage moved from R2 to Neon Object Storage. Ably required an SDK migration: new accounts on MAU pricing reject the legacy `ably` npm package (error 40168), so the app now uses `@ably/pubsub-server` and `@ably/pubsub-device` 3.3.0.
+
 ### What the tests prove (session 2 additions)
 - **Admin:**
   - **Report claiming:** two concurrent moderators can't both claim a report. Only the claimant or an admin can release it, and staff can't claim reports about themselves.

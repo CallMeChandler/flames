@@ -13,3 +13,4 @@ src/generated
 !.env.example
 .DS_Store
 *.pem
+.neon

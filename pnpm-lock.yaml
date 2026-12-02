@@ -185,6 +185,12 @@ importers:
 
   .:
     dependencies:
+      '@ably/pubsub-device':
+        specifier: 3.3.0
+        version: 3.3.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@ably/pubsub-server':
+        specifier: 3.3.0
+        version: 3.3.0
       '@aws-amplify/ui-react':
         specifier: 6.15.7
         version: 6.15.7(@aws-amplify/core@6.19.3)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(aws-amplify@6.22.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(xstate@4.38.3)
@@ -221,9 +227,6 @@ importers:
       '@tanstack/react-query':
         specifier: 5.108.4
         version: 5.108.4(@types/react@19.3.3)(react@19.3.1)
-      ably:
-        specifier: 2.30.0
-        version: 2.30.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       aws-amplify:
         specifier: 6.22.2
         version: 6.22.2
@@ -242,6 +245,9 @@ importers:
       next:
         specifier: 16.4.6
         version: 16.4.6(@babel/core@7.29.16(supports-color@7.2.0))(@playwright/test@1.65.1)(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      nodemailer:
+        specifier: 10.6.2
+        version: 10.6.2
       pg:
         specifier: 8.23.1
         version: 8.23.1
@@ -327,8 +333,39 @@ importers:
 
 packages:
 
-  '@ably/msgpack-js@0.4.1':
-    resolution: {integrity: sha512-Sjxj6SOr17hExAVrsycN7u6oV4PhZcK7Z2S8dM71CH/butgO47cSo/TL6FJPCXUyDAzKkOWjMUpJGyZkEpyu4Q==}
+  '@ably/pubsub-core@3.3.0':
+    resolution: {integrity: sha512-Df8Ck5ZfteFy3um4q6lkR9w8DR9Tlw+P8aOifgYx1ufDqY+Gl3+AXPzTYqsaB2ODR42hwdKP/ZqteNvgj2rV0Q==}
+    engines: {node: '>=22'}
+
+  '@ably/pubsub-device@3.3.0':
+    resolution: {integrity: sha512-u3nVIDCQ25ZqaG8OP/P0SF0UMpkjzFkPsOddiUC5IO6M5sGBfwi2aGDCv2NrEROLGNi4yddPw2+CrvjIkfEfVg==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      react: '>=16.8.0'
+      react-dom: '>=16.8.0'
+    peerDependenciesMeta:
+      react:
+        optional: true
+      react-dom:
+        optional: true
+
+  '@ably/pubsub-server@3.3.0':
+    resolution: {integrity: sha512-uB8MPeGRq2jRqOg7JXa167yqsrWGu54Jth2R2NDGPjLmVeSN3WvQuBarf3WXEZAMVZzatOmHbi7As7Z54ll5SQ==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      '@temporalio/activity': 1.x
+      '@temporalio/common': 1.x
+      '@temporalio/plugin': 1.x
+      '@temporalio/workflow': '>=1.18.0 <2.0.0'
+    peerDependenciesMeta:
+      '@temporalio/activity':
+        optional: true
+      '@temporalio/common':
+        optional: true
+      '@temporalio/plugin':
+        optional: true
+      '@temporalio/workflow':
+        optional: true
 
   '@alloc/quick-lru@5.3.0':
     resolution: {integrity: sha512-U4+70Pc5ZS9osnCBCE5Jha/ciHM+Yp+CNMNC/7HvYbNRk1Ldd+f7qO65W5qfhu/TCv+/ozljlXXe9Nj8419DMA==}
@@ -2803,18 +2840,6 @@ packages:
       xstate:
         optional: true
 
-  ably@2.30.0:
-    resolution: {integrity: sha512-67zEe/PF1yNoAxTuydAvi/nMtUWDeRca8FYsAiWi0Gyko3pp7vw/hGNOAQ38HVRohGsR2iimdNJ8NtSF8Tl2Dg==}
-    engines: {node: '>=16'}
-    peerDependencies:
-      react: '>=16.8.0'
-      react-dom: '>=16.8.0'
-    peerDependenciesMeta:
-      react:
-        optional: true
-      react-dom:
-        optional: true
-
   acorn-jsx@5.3.2:
     resolution: {integrity: sha512-rq9s+JNhf0IChjtDXxllJ7g41oZk5SlXtp0LHwyA5cejwn7vKmKp4pPri6YEePv2PU65sAsegbXtIinmDFDXgQ==}
     peerDependencies:
@@ -3010,9 +3035,6 @@ packages:
 
   bn.js@4.12.5:
     resolution: {integrity: sha512-3aRg6/JxfffFD+OlOjOFR3Vo79l39ooBTFucxx+MT3dhCtzn3EmiUPQo+6/OZuI2jbXi3YKgmiTFBgChQMwIRQ==}
-
-  bops@1.0.1:
-    resolution: {integrity: sha512-qCMBuZKP36tELrrgXpAfM+gHzqa0nLsWZ+L37ncsb8txYlnAoxOPpVp+g7fK0sGkMXfA0wl8uQkESqw3v4HNag==}
 
   bowser@2.15.1:
     resolution: {integrity: sha512-ma47ABeUiTsmG4McKDtGCgQSiTCatM97Mlbn13K42N1kPSFE14oN3WFMjtyL4KubhGvQTqYheKl4Qx2bJtMXLQ==}
@@ -4246,6 +4268,10 @@ packages:
     resolution: {integrity: sha512-uSMWN9/XtWzxaE0d9ZNHe00Hda6028AXH3WRjTsK71neiPCSeL5nGSD9MXTQX/6Qx0k7Op1AyyinmIUw9fBzrg==}
     engines: {node: '>=18'}
 
+  nodemailer@10.6.2:
+    resolution: {integrity: sha512-YZFYjE+wUnu1/lCmB/maoHrU2S1WEsHX+1+91CBX4YCEuvr+Gh/ZJ0GWlaaUJ0iMfzKwYEBXfOK4YO5QLEbRMw==}
+    engines: {node: '>=20.0.0'}
+
   normalize-url@6.1.0:
     resolution: {integrity: sha512-DlL+XwOy3NxAQ8xuC0okPgK46iuVNAK01YN7RueYBqqFeGsBjV9XmCAzAdgt+667bCl5kPh9EqKKDwnaPG1I7A==}
     engines: {node: '>=10'}
@@ -4907,9 +4933,6 @@ packages:
     resolution: {integrity: sha512-65P7iz6X5yEr1cwcgvQxbbIw7Uk3gOy5dIdtZ4rDveLqhrdJP+Li/Hx6tyK0NEb+2GCyneCMJiGqrADCSNk8sQ==}
     engines: {node: '>=8.0'}
 
-  to-utf8@0.0.1:
-    resolution: {integrity: sha512-zks18/TWT1iHO3v0vFp5qLKOG27m67ycq/Y7a7cTiRuUNlc4gf3HGnkRgMv0NyhnfTamtkYBJl+YeD1/j07gBQ==}
-
   tr46@0.0.3:
     resolution: {integrity: sha512-N3WMsuqV66lT30CrXNbEjx4GEwlow3v6rr4mCcv6prnfwhS01rkgyFdjPNBYd9br7LpXV1+Emh01fHnq2Gdgrw==}
 
@@ -5224,9 +5247,32 @@ packages:
 
 snapshots:
 
-  '@ably/msgpack-js@0.4.1':
+  '@ably/pubsub-core@3.3.0': {}
+
+  '@ably/pubsub-device@3.3.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      bops: 1.0.1
+      '@ably/pubsub-core': 3.3.0
+      dequal: 2.0.3
+      fastestsmallesttextencoderdecoder: 1.0.22
+      got: 11.8.6
+      ulid: 2.4.0
+      ws: 8.23.1
+    optionalDependencies:
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+    transitivePeerDependencies:
+      - bufferutil
+      - utf-8-validate
+
+  '@ably/pubsub-server@3.3.0':
+    dependencies:
+      '@ably/pubsub-core': 3.3.0
+      dequal: 2.0.3
+      got: 11.8.6
+      ws: 8.23.1
+    transitivePeerDependencies:
+      - bufferutil
+      - utf-8-validate
 
   '@alloc/quick-lru@5.3.0': {}
 
@@ -7827,21 +7873,6 @@ snapshots:
     transitivePeerDependencies:
       - '@types/react'
 
-  ably@2.30.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
-    dependencies:
-      '@ably/msgpack-js': 0.4.1
-      dequal: 2.0.3
-      fastestsmallesttextencoderdecoder: 1.0.22
-      got: 11.8.6
-      ulid: 2.4.0
-      ws: 8.23.1
-    optionalDependencies:
-      react: 19.3.1
-      react-dom: 19.3.1(react@19.3.1)
-    transitivePeerDependencies:
-      - bufferutil
-      - utf-8-validate
-
   acorn-jsx@5.3.2(acorn@8.19.0):
     dependencies:
       acorn: 8.19.0
@@ -8034,11 +8065,6 @@ snapshots:
   better-result@2.10.0: {}
 
   bn.js@4.12.5: {}
-
-  bops@1.0.1:
-    dependencies:
-      base64-js: 1.0.2
-      to-utf8: 0.0.1
 
   bowser@2.15.1: {}
 
@@ -9392,6 +9418,8 @@ snapshots:
 
   node-releases@2.0.66: {}
 
+  nodemailer@10.6.2: {}
+
   normalize-url@6.1.0: {}
 
   object-assign@4.1.1: {}
@@ -10085,8 +10113,6 @@ snapshots:
   to-regex-range@5.0.1:
     dependencies:
       is-number: 7.0.0
-
-  to-utf8@0.0.1: {}
 
   tr46@0.0.3: {}
 

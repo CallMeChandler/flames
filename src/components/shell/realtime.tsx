@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { api } from "@/lib/client/api";
 import type { RealtimeEvent } from "@/lib/realtime/events";
-import type * as AblyTypes from "ably";
+import type { TokenRequest } from "@ably/pubsub-device";
 
 type Token = { provider: "dev"; streamUrl: string } | { provider: "ably"; tokenRequest: unknown };
 type Listener = (e: RealtimeEvent) => void;
@@ -54,13 +54,12 @@ export function RealtimeBridge() {
           es.onopen = () => qc.invalidateQueries(); // catch up after (re)connect
           cleanup = () => es.close();
         } else {
-          const Ably = (await import("ably")).default;
-          const client = new Ably.Realtime({
+          // Device SDK: the browser is an end-user device (counted as a monthly active user).
+          const { createClient } = await import("@ably/pubsub-device");
+          const client = createClient({
             authCallback: async (_params, cb) => {
               try {
-                const t = await api<{ tokenRequest: AblyTypes.TokenRequest }>(
-                  "/api/realtime/token",
-                );
+                const t = await api<{ tokenRequest: TokenRequest }>("/api/realtime/token");
                 cb(null, t.tokenRequest);
               } catch (err) {
                 cb(String(err), null);

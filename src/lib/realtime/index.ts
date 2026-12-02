@@ -1,6 +1,8 @@
 import "server-only";
 import { EventEmitter } from "node:events";
-import Ably from "ably";
+// Server-side Ably SDK. Accounts on MAU pricing reject the legacy `ably` package (error 40168);
+// server traffic through this package is exempt from MAU counting when using the API key.
+import { createHttpClient, type PubSubHttpClient } from "@ably/pubsub-server";
 import { env } from "@/lib/env";
 import { userChannel, type RealtimeEvent } from "./events";
 
@@ -13,17 +15,19 @@ export interface RealtimeAdapter {
   ): Promise<{ provider: "ably"; tokenRequest: unknown } | { provider: "dev"; streamUrl: string }>;
 }
 
-let ablyRest: Ably.Rest | undefined;
+let ablyRest: PubSubHttpClient | undefined;
 const ablyAdapter: RealtimeAdapter = {
   name: "ably",
   async publish(userIds, event) {
-    ablyRest ??= new Ably.Rest({ key: env().ABLY_API_KEY! });
+    ablyRest ??= createHttpClient({ key: env().ABLY_API_KEY! });
     await Promise.all(
       userIds.map((id) => ablyRest!.channels.get(userChannel(id)).publish(event.type, event)),
     );
   },
   async clientToken(userId) {
-    ablyRest ??= new Ably.Rest({ key: env().ABLY_API_KEY! });
+    ablyRest ??= createHttpClient({ key: env().ABLY_API_KEY! });
+    // Device tokens carry the member's id as clientId (required for device connections on MAU
+    // accounts) and may only subscribe to that member's own channel.
     const tokenRequest = await ablyRest.auth.createTokenRequest({
       clientId: userId,
       capability: { [userChannel(userId)]: ["subscribe"] },

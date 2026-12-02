@@ -69,5 +69,6 @@ Engineering choices made within the spec. Product/owner decisions remain open ab
   - Neon: dedicated FLAMES account `admin.flamesapp@gmail.com`; project `flames` (`aws-ap-southeast-1`); `staging` for testing; `production` left empty until launch.
   - Vercel: the owner's personal account, which owns the GitHub repo.
   - Email: Nodemailer over SMTP instead of Resend. Staging sends from the FLAMES Gmail with an app password.
+- **Photo storage:** the owner chose Neon Object Storage over R2 because R2 needs a card. A generic S3-compatible adapter (`STORAGE_PROVIDER=s3`, `S3_*` settings with explicit credentials and path-style addressing) serves Neon now and can serve R2 or AWS S3 later with settings only. Known trade-off: Neon's free plan counts downloads against a 5 GB/month transfer allowance shared with the database, so revisit before the pilot.
 - **Database driver on Vercel:** `DB_DRIVER=neon` (Neon serverless driver over WebSockets) with the pooled `DATABASE_URL`. Migrations use the direct URL (`DIRECT_URL`). Connections use `sslmode=verify-full`. Interactive transactions wait up to 10s for a connection (Prisma's default 2s was too tight against a remote database).
 - **Hosting config:** `vercel.json` schedules the maintenance cron every 15 minutes. The cron endpoint accepts GET (what Vercel sends) as well as POST. Nothing has been deployed.

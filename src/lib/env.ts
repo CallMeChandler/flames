@@ -42,7 +42,21 @@ const schema = z.object({
   LAUNCH_ELIGIBILITY_APPROVED: bool,
   REALTIME_PROVIDER: z.enum(["dev", "ably"]).default("dev"),
   ABLY_API_KEY: optionalString,
-  STORAGE_PROVIDER: z.enum(["local", "r2"]).default("local"),
+  STORAGE_PROVIDER: z.enum(["local", "r2", "s3"]).default("local"),
+  // Any S3-compatible private bucket (Neon Object Storage, AWS S3, MinIO, …). Deliberately not
+  // the AWS_* names: those belong to the AWS account used for verification.
+  S3_ENDPOINT: z
+    .url()
+    .optional()
+    .or(z.literal("").transform(() => undefined)),
+  S3_REGION: optionalString,
+  S3_BUCKET: optionalString,
+  S3_ACCESS_KEY_ID: optionalString,
+  S3_SECRET_ACCESS_KEY: optionalString,
+  S3_FORCE_PATH_STYLE: z
+    .enum(["true", "false", ""])
+    .optional()
+    .transform((v) => v !== "false"),
   STORAGE_SIGNING_SECRET: z.string().min(32),
   R2_ACCOUNT_ID: optionalString,
   R2_ACCESS_KEY_ID: optionalString,
@@ -123,6 +137,19 @@ export function parseEnv(source: Record<string, string | undefined>): ServerEnv 
       !(env.R2_ACCOUNT_ID && env.R2_ACCESS_KEY_ID && env.R2_SECRET_ACCESS_KEY && env.R2_BUCKET)
     )
       problems.push("R2_* credentials are required");
+    if (
+      env.STORAGE_PROVIDER === "s3" &&
+      !(
+        env.S3_ENDPOINT &&
+        env.S3_REGION &&
+        env.S3_BUCKET &&
+        env.S3_ACCESS_KEY_ID &&
+        env.S3_SECRET_ACCESS_KEY
+      )
+    )
+      problems.push("S3_ENDPOINT, S3_REGION, S3_BUCKET and S3_* credentials are required");
+    if (env.STORAGE_PROVIDER === "s3" && env.S3_ENDPOINT && !env.S3_ENDPOINT.startsWith("https://"))
+      problems.push("S3_ENDPOINT must use https in production");
     if (env.VERIFICATION_PROVIDER === "aws" && !env.AWS_REGION)
       problems.push("AWS_REGION is required");
     if (env.REALTIME_PROVIDER === "ably" && !env.ABLY_API_KEY)

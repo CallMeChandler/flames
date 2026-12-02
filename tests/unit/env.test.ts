@@ -79,4 +79,19 @@ describe("production configuration fails closed", () => {
     expect(() => parseEnv({ ...smtp, SMTP_PASSWORD: "" })).toThrow(/SMTP_HOST/);
     expect(() => parseEnv({ ...smtp, EMAIL_FROM: "x <a@example.invalid>" })).toThrow(/EMAIL_FROM/);
   });
+  it("generic S3 storage (e.g. Neon) needs endpoint, region, bucket and keys over https", () => {
+    const s3 = {
+      ...prodOk,
+      STORAGE_PROVIDER: "s3",
+      S3_ENDPOINT: "https://br-x.storage.example.neon.tech",
+      S3_REGION: "ap-southeast-1",
+      S3_BUCKET: "flames-media",
+      S3_ACCESS_KEY_ID: "a",
+      S3_SECRET_ACCESS_KEY: "b",
+    };
+    expect(() => parseEnv(s3)).not.toThrow();
+    expect(parseEnv(s3).S3_FORCE_PATH_STYLE).toBe(true);
+    expect(() => parseEnv({ ...s3, S3_BUCKET: "" })).toThrow(/S3_ENDPOINT/);
+    expect(() => parseEnv({ ...s3, S3_ENDPOINT: "http://insecure.example" })).toThrow(/https/);
+  });
 });

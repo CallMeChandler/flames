@@ -38,11 +38,12 @@ The session-2 E2E run reused the developer's running `pnpm dev` (`E2E_BASE_URL=h
 |---|---|---|
 | **Neon** (project `flames`, `aws-ap-southeast-1`, PG 18) | `prisma migrate deploy` to branch `staging` | ✅ all 5 migrations applied; `migrate status` up to date |
 | **Neon** + serverless driver (`DB_DRIVER=neon`) | full E2E suite against a temporary branch seeded with synthetic data, app running locally | ✅ 19/19, 0 server errors (temporary branch deleted afterwards) |
+| **Neon Object Storage** (private bucket `flames-media`) | adapter check on `staging`: put, get, presigned GET, unsigned GET refused (403), presigned PUT, CORS preflight, delete; then E2E onboarding (3 real photo uploads through the browser) and chat photo on a temporary branch | ✅ all passed, 7/7 E2E, 0 server errors, no CSP violations |
 | **Gmail SMTP** via Nodemailer | `pnpm email:test`, then a real sign-in code requested through the app | ✅ TLS login, accepted by Gmail; code stored, dev mailbox disabled |
 
 The first Neon run found a real bug: the dev-only "rebuild the DB client after `prisma generate`" change closed connection pools that other routes were still using. It was reverted, and transaction wait time was raised. The local driver had masked the bug.
 
-Still pending accounts: R2, Ably, AWS. With `.env.staging` in production mode, startup refuses exactly those three.
+Still pending accounts: Ably and AWS. Photo storage moved from R2 to Neon Object Storage.
 
 ### What the tests prove (session 2 additions)
 - **Admin:**

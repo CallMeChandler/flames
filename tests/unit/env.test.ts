@@ -17,7 +17,8 @@ const prodOk = {
   R2_SECRET_ACCESS_KEY: "c",
   R2_BUCKET: "d",
   VERIFICATION_PROVIDER: "aws",
-  AWS_REGION: "ap-south-1",
+  REKOGNITION_REGION: "ap-south-1",
+  AWS_LIVENESS_CLIENT_ROLE_ARN: "arn:aws:iam::123456789012:role/flames-liveness-client",
   REALTIME_PROVIDER: "ably",
   ABLY_API_KEY: "k",
   ELIGIBILITY_PROVIDER: "manual_review",
@@ -34,7 +35,8 @@ describe("production configuration fails closed", () => {
     ["VERIFICATION_PROVIDER", "mock"],
     ["REALTIME_PROVIDER", "dev"],
     ["ELIGIBILITY_PROVIDER", "dev_self_declaration"],
-    ["AWS_REGION", ""],
+    ["REKOGNITION_REGION", ""],
+    ["AWS_LIVENESS_CLIENT_ROLE_ARN", ""],
     ["EMAIL_PROVIDER_API_KEY", ""],
   ])("rejects %s=%s", (k, v) => {
     expect(() => parseEnv({ ...prodOk, [k]: v })).toThrow(/Refusing to start|Invalid/);

@@ -64,6 +64,10 @@ const schema = z.object({
   R2_BUCKET: optionalString,
   VERIFICATION_PROVIDER: z.enum(["mock", "aws"]).default("mock"),
   AWS_REGION: optionalString,
+  // Region for Rekognition (liveness, face compare, image moderation). Separate from AWS_REGION
+  // because Vercel sets AWS_REGION to the function's own region. Face Liveness is only offered
+  // in some regions (e.g. ap-south-1 Mumbai); see docs/DEPLOYMENT.md.
+  REKOGNITION_REGION: optionalString,
   AWS_ROLE_ARN: optionalString,
   AWS_LIVENESS_CLIENT_ROLE_ARN: optionalString,
   FACE_SIMILARITY_THRESHOLD: z.coerce.number().min(80).max(100).default(95),
@@ -150,14 +154,20 @@ export function parseEnv(source: Record<string, string | undefined>): ServerEnv 
       problems.push("S3_ENDPOINT, S3_REGION, S3_BUCKET and S3_* credentials are required");
     if (env.STORAGE_PROVIDER === "s3" && env.S3_ENDPOINT && !env.S3_ENDPOINT.startsWith("https://"))
       problems.push("S3_ENDPOINT must use https in production");
-    if (env.VERIFICATION_PROVIDER === "aws" && !env.AWS_REGION)
-      problems.push("AWS_REGION is required");
+    if (env.VERIFICATION_PROVIDER === "aws" && !(env.REKOGNITION_REGION ?? env.AWS_REGION))
+      problems.push("REKOGNITION_REGION is required");
+    if (env.VERIFICATION_PROVIDER === "aws" && !env.AWS_LIVENESS_CLIENT_ROLE_ARN)
+      problems.push("AWS_LIVENESS_CLIENT_ROLE_ARN is required");
     if (env.REALTIME_PROVIDER === "ably" && !env.ABLY_API_KEY)
       problems.push("ABLY_API_KEY is required");
     if (env.FEATURE_CHAT_IMAGES && env.IMAGE_MODERATION_PROVIDER === "mock")
       problems.push("FEATURE_CHAT_IMAGES requires IMAGE_MODERATION_PROVIDER=aws in production");
-    if (env.FEATURE_CHAT_IMAGES && env.IMAGE_MODERATION_PROVIDER === "aws" && !env.AWS_REGION)
-      problems.push("AWS_REGION is required for image moderation");
+    if (
+      env.FEATURE_CHAT_IMAGES &&
+      env.IMAGE_MODERATION_PROVIDER === "aws" &&
+      !(env.REKOGNITION_REGION ?? env.AWS_REGION)
+    )
+      problems.push("REKOGNITION_REGION is required for image moderation");
     if (env.FEATURE_GIFS && env.GIF_PROVIDER === "dev")
       problems.push("FEATURE_GIFS requires a real GIF_PROVIDER in production");
     if (env.FEATURE_GIFS && env.GIF_PROVIDER === "giphy" && !env.GIPHY_API_KEY)
@@ -187,6 +197,12 @@ export function env(): ServerEnv {
 /** Test helper: reset cached env after mutating process.env. */
 export function resetEnvCache() {
   cached = undefined;
+}
+
+/** Region for every Rekognition call. Liveness sessions must be read in the region that made them. */
+export function rekognitionRegion() {
+  const e = env();
+  return e.REKOGNITION_REGION ?? e.AWS_REGION;
 }
 
 export function isProduction() {

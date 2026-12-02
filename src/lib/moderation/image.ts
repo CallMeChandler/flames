@@ -1,7 +1,7 @@
 import "server-only";
 import { DetectModerationLabelsCommand, RekognitionClient } from "@aws-sdk/client-rekognition";
 import sharp from "sharp";
-import { env } from "@/lib/env";
+import { env, rekognitionRegion } from "@/lib/env";
 
 /**
  * Automated image screening for chat attachments. The verdict is binary and fails closed:
@@ -56,7 +56,7 @@ let rek: RekognitionClient | undefined;
 const awsProvider: ImageModerationProvider = {
   name: "aws",
   async scan(bytes) {
-    rek ??= new RekognitionClient({ region: env().AWS_REGION });
+    rek ??= new RekognitionClient({ region: rekognitionRegion() });
     const min = env().IMAGE_MODERATION_MIN_CONFIDENCE;
     // Rekognition accepts JPEG/PNG only; our sanitized images are WebP.
     const jpeg = await sharp(bytes).jpeg({ quality: 85 }).toBuffer();

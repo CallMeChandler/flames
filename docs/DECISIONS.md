@@ -65,4 +65,9 @@ Engineering choices made within the spec. Product/owner decisions remain open ab
   
   Brand coral is unchanged for decoration. This is a design-token change for the brand owner to confirm.
 - **Error monitoring:** still not added. Sentry or similar sends data to a third party and needs the owner's account choice and a privacy review. `SENTRY_DSN` stays reserved.
+- **Accounts confirmed (2026-12-02):**
+  - Neon: dedicated FLAMES account `admin.flamesapp@gmail.com`; project `flames` (`aws-ap-southeast-1`); `staging` for testing; `production` left empty until launch.
+  - Vercel: the owner's personal account, which owns the GitHub repo.
+  - Email: Nodemailer over SMTP instead of Resend. Staging sends from the FLAMES Gmail with an app password.
+- **Database driver on Vercel:** `DB_DRIVER=neon` (Neon serverless driver over WebSockets) with the pooled `DATABASE_URL`. Migrations use the direct URL (`DIRECT_URL`). Connections use `sslmode=verify-full`. Interactive transactions wait up to 10s for a connection (Prisma's default 2s was too tight against a remote database).
 - **Hosting config:** `vercel.json` schedules the maintenance cron every 15 minutes. The cron endpoint accepts GET (what Vercel sends) as well as POST. Nothing has been deployed.

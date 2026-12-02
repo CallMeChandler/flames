@@ -14,10 +14,10 @@ Keep secrets separate per environment. Never point a preview deployment at the p
 
 ## 2. Provider setup order (each needs account confirmation first)
 
-1. **Neon**: create a project and a `staging` branch. Copy the **pooled** connection string into `DATABASE_URL` and the **direct** one into `DIRECT_URL`. Use `DB_DRIVER=neon` on serverless hosts.
+1. **Neon** ✅ *(staging done 2026-12-02: project `flames`, `aws-ap-southeast-1`, PostgreSQL 18, branches `staging` (migrated) and `production` (empty))*: create a project and a `staging` branch. Copy the **pooled** connection string into `DATABASE_URL` and the **direct** one into `DIRECT_URL`. Use `DB_DRIVER=neon` on serverless hosts.
 2. **Migrations**: run `pnpm db:deploy` against `DIRECT_URL` from a trusted machine or a CI release step. Never run `prisma migrate dev` or `db push` against Neon.
 3. **Cloudflare R2**: create a private bucket with no public access. Make an API token scoped to that bucket only. Set the `R2_*` variables, then add the bucket's endpoint to the CSP `img-src`/`connect-src` if it differs from the default in `src/proxy.ts`. Add a CORS rule allowing `PUT` from `APP_URL` only.
-4. **Email**: use Resend (or swap the adapter) with a verified sending domain. Set `EMAIL_PROVIDER=resend`, `EMAIL_PROVIDER_API_KEY` and `EMAIL_FROM`.
+4. **Email** ✅ *(staging: Gmail SMTP via Nodemailer, verified 2026-12-02)*: `EMAIL_PROVIDER=smtp` with `SMTP_HOST/PORT/SECURE/USER/PASSWORD` and `EMAIL_FROM`. For Gmail, use an **app password** (requires 2-Step Verification); a free Gmail sends ~500 emails a day, and the sender must be that address. Before launch, move to a sender on your own domain (Google Workspace, Brevo, Zoho, Amazon SES): only the `SMTP_*` values change. Check any account with `ENV_FILE=.env.staging pnpm email:test <you>`.
 5. **Ably**: create one app per environment. The server key goes in `ABLY_API_KEY`; clients only ever receive short-lived subscribe-only tokens.
 6. **AWS** (verification, and image moderation if chat photos are enabled): follow the outline in `README.md` → "AWS setup outline". Add `rekognition:DetectModerationLabels` to the server role if `FEATURE_CHAT_IMAGES=true`.
 7. **Web Push**: generate production VAPID keys once (`node -e "console.log(require('web-push').generateVAPIDKeys())"`). Changing them later invalidates every subscription.
@@ -28,6 +28,7 @@ Keep secrets separate per environment. Never point a preview deployment at the p
 - Framework preset: Next.js. Install command: `pnpm install --frozen-lockfile`. Build: `pnpm build`.
 - Set every variable from `.env.example` in the project settings, scoped per environment.
 - `vercel.json` schedules `GET /api/cron/maintenance` every 15 minutes. Vercel sends `Authorization: Bearer $CRON_SECRET` automatically when `CRON_SECRET` is set. On a plan with daily-only crons, outbox delivery still happens inline after each request; the cron is the safety net for retries, expiry, archiving and retention.
+- **Function region:** set it to **Singapore (`sin1`)** so functions run next to the Neon database in `aws-ap-southeast-1`. Every request makes several database round trips, so this matters a lot.
 - The in-process dev realtime (`REALTIME_PROVIDER=dev`) does not work across serverless instances. Production must use Ably, and the config check enforces this.
 
 ## 4. First production boot checklist

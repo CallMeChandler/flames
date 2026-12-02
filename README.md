@@ -44,7 +44,7 @@ All variables are documented in [`.env.example`](.env.example). Each external se
 | Concern | Production adapter | Local substitute (demo/test only) |
 |---|---|---|
 | Database | Neon: `DATABASE_URL` (pooled) + `DIRECT_URL` (migrations), `DB_DRIVER=pg` or `neon` | embedded PostgreSQL (`pnpm db:start`) |
-| Email OTP | `EMAIL_PROVIDER=resend` + `EMAIL_PROVIDER_API_KEY`, `EMAIL_FROM` | `dev` → `/dev/mailbox` |
+| Email OTP | `EMAIL_PROVIDER=smtp` (Nodemailer; `SMTP_*`, `EMAIL_FROM`; check with `ENV_FILE=… pnpm email:test <to>`) or `resend` | `dev` → `/dev/mailbox` |
 | Media | `STORAGE_PROVIDER=r2` + `R2_*` (private bucket, presigned URLs, 5-min TTL) | `local` → `.local/storage`, HMAC-signed routes |
 | Photo verification | `VERIFICATION_PROVIDER=aws` + `AWS_REGION`, server IAM, `AWS_LIVENESS_CLIENT_ROLE_ARN` | `mock` simulator |
 | Realtime | `REALTIME_PROVIDER=ably` + `ABLY_API_KEY` | `dev` in-process SSE (single instance) |

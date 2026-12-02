@@ -1,7 +1,7 @@
 name: CI
 on:
   push:
-    branches: [main, master]
+    branches: ["**"]
   pull_request:
 
 permissions:
@@ -57,6 +57,9 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec prisma generate
+      # Same starting point as a developer machine: .env.example defaults (demo-mode local
+      # substitutes, self-declared eligibility), with the job's env vars taking precedence.
+      - run: cp .env.example .env
       - name: Install browsers (Chromium + WebKit for iOS Safari coverage)
         run: pnpm exec playwright install --with-deps chromium webkit
       - name: Start local PostgreSQL and wait until it accepts connections

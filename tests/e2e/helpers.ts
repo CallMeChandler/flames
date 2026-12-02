@@ -35,10 +35,40 @@ export async function clearMail(email: string) {
 
 export async function signIn(page: Page, email: string) {
   await clearMail(email);
+  const consoleErrors: string[] = [];
+  const onConsole = (m: { type(): string; text(): string }) => {
+    if (m.type() === "error") consoleErrors.push(m.text().slice(0, 300));
+  };
+  page.on("console", onConsole);
   await page.goto("/sign-in");
   await page.getByLabel("Email").fill(email);
+  const sent = page
+    .waitForResponse((r) => r.url().includes("/email-otp/send-verification-otp"), {
+      timeout: 15_000,
+    })
+    .catch(() => null);
   await page.getByRole("button", { name: "Send code" }).click();
-  await expect(page.getByRole("heading", { name: "Check your inbox." })).toBeVisible();
+  const heading = page.getByRole("heading", { name: "Check your inbox." });
+  const shown = await heading
+    .waitFor({ state: "visible", timeout: 15_000 })
+    .then(() => true)
+    .catch(() => false);
+  if (!shown) {
+    // Diagnostics for CI annotations: what the server said, what the page showed, what broke.
+    const res = await sent;
+    const alert = await page
+      .getByRole("alert")
+      .allTextContents()
+      .catch(() => []);
+    throw new Error(
+      `Sign-in step failed. send-otp: ${
+        res ? `${res.status()} ${(await res.text().catch(() => "")).slice(0, 200)}` : "NO REQUEST"
+      } | alert: ${alert.join(" / ") || "none"} | url: ${page.url()} | console errors: ${
+        consoleErrors.slice(-3).join(" || ") || "none"
+      }`,
+    );
+  }
+  page.off("console", onConsole);
   await page.getByLabel("6-digit code").fill(await latestOtp(email));
   await page.getByRole("button", { name: "Continue" }).click();
 }

@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "prisma generate --no-hints && next build",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "prisma generate --no-hints >/dev/null && tsc --noEmit",

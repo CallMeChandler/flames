@@ -25,6 +25,19 @@ Keep secrets separate per environment. Never point a preview deployment at the p
 
 ## 3. Hosting (Vercel, proposed default)
 
+**Staging steps:**
+1. Import the GitHub repo in Vercel. Framework: Next.js; leave the defaults.
+2. Settings → Environment Variables → **Import .env**: paste the contents of the git-ignored `.env.vercel-staging`. It includes `ENABLE_EXPERIMENTAL_COREPACK=1`, so Vercel uses the pinned pnpm 12.
+3. Deploy. Then set `APP_URL` and `BETTER_AUTH_URL` to the real `https://…vercel.app` URL and redeploy.
+4. `vercel.json` pins functions to **Singapore (`sin1`)**, next to Neon, and schedules the maintenance cron **once a day**. The Hobby plan rejects anything more frequent: Vercel silently fails deployments with `*/15`. Use a 15-minute schedule only on Pro.
+5. After the first deploy:
+   - restrict the storage bucket's CORS to the Vercel URL;
+   - test sign-in on a phone;
+   - run the face check once AWS is unblocked.
+
+**AWS account type.** Accounts created through AWS's "new AWS experience" are pinned by an AWS-managed policy to one home region (US East (Ohio), Stockholm or Sydney). None of these offers Face Liveness. Use a classic account, or activate advanced features, so that `ap-south-1` (Mumbai) can be used.
+
+
 - Framework preset: Next.js. Install command: `pnpm install --frozen-lockfile`. Build: `pnpm build`.
 - Set every variable from `.env.example` in the project settings, scoped per environment.
 - `vercel.json` schedules `GET /api/cron/maintenance` every 15 minutes. Vercel sends `Authorization: Bearer $CRON_SECRET` automatically when `CRON_SECRET` is set. On a plan with daily-only crons, outbox delivery still happens inline after each request; the cron is the safety net for retries, expiry, archiving and retention.

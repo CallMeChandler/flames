@@ -44,6 +44,14 @@ The session-2 E2E run reused the developer's running `pnpm dev` (`E2E_BASE_URL=h
 
 The first Neon run found a real bug: the dev-only "rebuild the DB client after `prisma generate`" change closed connection pools that other routes were still using. It was reverted, and transaction wait time was raised. The local driver had masked the bug.
 
+**AWS (2026-12-02): blocked by the account type, not by our setup.**
+- **What's set up:** IAM is configured as designed: server user `flames-staging-server`, and browser role `flames-staging-liveness-client` limited to `StartFaceLivenessSession` in `ap-south-1`.
+- **What fails:** every Rekognition call, and `sts:AssumeRole`, returns *explicit deny in a service control policy*.
+- **Why:** the account was created through AWS's "new AWS experience". Those accounts are projects pinned to a home region by an AWS-managed policy, and this one's home region is Sydney, which has no Face Liveness.
+- **Fix (owner):** either activate advanced features (after upgrading to the paid plan), or create a classic "Sign up for AWS (advanced)" account and redo the IAM setup there.
+
+**Production-mode rehearsal:** the production build ran locally (`NODE_ENV=production`) with the full staging config. Startup config checks passed. Pages returned 200, `/api/catalog` returned 401 signed out, and `/dev/mailbox` returned 404. The cron ran against Neon, and the CSP and HSTS headers were present.
+
 Still pending: AWS (verification). Photo storage moved from R2 to Neon Object Storage. Ably required an SDK migration: new accounts on MAU pricing reject the legacy `ably` npm package (error 40168), so the app now uses `@ably/pubsub-server` and `@ably/pubsub-device` 3.3.0.
 
 ### What the tests prove (session 2 additions)

@@ -6,7 +6,8 @@ export const GET = route(async (req) => {
   const { userId } = await requireStaff();
   const s = req.nextUrl.searchParams.get("status");
   const status = s === "IN_REVIEW" || s === "ACTIONED" || s === "DISMISSED" ? s : "OPEN";
-  return { items: await reportQueue(userId, status) };
+  const mine = req.nextUrl.searchParams.get("mine") === "1";
+  return { items: await reportQueue(userId, status, { mine }) };
 });
 export const POST = route(async (req) => {
   const { userId } = await requireStaff();

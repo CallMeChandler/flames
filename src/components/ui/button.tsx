@@ -7,7 +7,7 @@ type Size = "sm" | "md" | "lg";
 
 const variants: Record<Variant, string> = {
   primary:
-    "bg-coral text-on-accent shadow-[0_6px_20px_-8px_var(--coral)] hover:brightness-[1.05] active:brightness-95",
+    "bg-coral-fill text-on-accent shadow-[0_6px_20px_-8px_var(--coral)] hover:brightness-[1.05] active:brightness-95",
   ink: "bg-ink text-bg hover:opacity-90",
   secondary: "bg-surface text-ink ring-1 ring-line-strong hover:bg-surface-2",
   ghost: "text-ink hover:bg-surface-2",
@@ -76,7 +76,7 @@ export const IconButton = forwardRef<
       className={cn(
         "tap inline-flex items-center justify-center rounded-full transition-transform duration-150 active:scale-90 disabled:opacity-40",
         tone === "raised" && "bg-surface shadow-soft ring-line ring-1",
-        tone === "accent" && "bg-coral text-on-accent shadow-[0_8px_24px_-8px_var(--coral)]",
+        tone === "accent" && "bg-coral-fill text-on-accent shadow-[0_8px_24px_-8px_var(--coral)]",
         tone === "plain" && "hover:bg-surface-2",
         className,
       )}

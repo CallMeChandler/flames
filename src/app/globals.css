@@ -15,6 +15,8 @@
   --line-strong: rgb(21 17 22 / 0.2);
   --coral: #ff416c;
   --coral-ink: #b3163d;
+  /* Filled surfaces that carry text: AA (≥4.5:1) with --on-accent. Brand coral is decoration. */
+  --coral-fill: #d81b55;
   --ember: #ff7255;
   --peach: #ffb76b;
   --violet: #a78bfa;
@@ -40,11 +42,12 @@
   --line-strong: rgb(255 244 235 / 0.2);
   --coral: #ff4f78;
   --coral-ink: #ff8ea8;
+  --coral-fill: #ff4f78;
   --violet-ink: #c4b2ff;
   --amber-ink: #ffc58f;
   --success-ink: #7fd8a6;
   --danger-ink: #ff8ea8;
-  --on-accent: #ffffff;
+  --on-accent: #151116;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -8px rgb(0 0 0 / 0.5);
   --shadow-lg: 0 2px 4px rgb(0 0 0 / 0.3), 0 24px 48px -16px rgb(0 0 0 / 0.6);
   color-scheme: dark;
@@ -62,6 +65,7 @@
   --color-line-strong: var(--line-strong);
   --color-coral: var(--coral);
   --color-coral-ink: var(--coral-ink);
+  --color-coral-fill: var(--coral-fill);
   --color-ember: var(--ember);
   --color-peach: var(--peach);
   --color-violet: var(--violet);

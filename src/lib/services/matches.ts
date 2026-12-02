@@ -1,4 +1,5 @@
 import "server-only";
+import { invalidateDoubleDates } from "./double-dates";
 import { canonicalPair, db, lockKey, type Tx } from "@/lib/db";
 import { AppError } from "@/lib/http/errors";
 import { notify } from "@/lib/notifications";
@@ -140,6 +141,7 @@ export async function unmatch(userId: string, matchId: string) {
       where: { id: matchId },
       data: { status: "UNMATCHED", unmatchedAt: new Date(), unmatchedById: userId },
     });
+    await invalidateDoubleDates(tx, { matchId });
     if (m.conversation) {
       await tx.conversationMember.updateMany({
         where: { conversationId: m.conversation.id },

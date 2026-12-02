@@ -116,7 +116,7 @@ function DailySpark() {
           <img src={p.photos[0].url} alt="" className="size-14 rounded-2xl object-cover" />
         ) : null}
         <span className="min-w-0 flex-1">
-          <span className="text-peach block text-xs font-semibold tracking-[0.14em] uppercase">
+          <span className="text-peach block text-xs dark:text-[#95480a] font-semibold tracking-[0.14em] uppercase">
             Today&apos;s Daily Spark
           </span>
           <span className="display block truncate text-xl font-semibold">

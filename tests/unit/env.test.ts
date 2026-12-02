@@ -51,4 +51,19 @@ describe("production configuration fails closed", () => {
       }),
     ).toThrow(/DEMO_MODE/);
   });
+  it("chat images need a real scanner, GIFs need a real provider + key", () => {
+    expect(() => parseEnv({ ...prodOk, FEATURE_CHAT_IMAGES: "true" })).toThrow(
+      /IMAGE_MODERATION_PROVIDER=aws/,
+    );
+    expect(() =>
+      parseEnv({ ...prodOk, FEATURE_CHAT_IMAGES: "true", IMAGE_MODERATION_PROVIDER: "aws" }),
+    ).not.toThrow();
+    expect(() => parseEnv({ ...prodOk, FEATURE_GIFS: "true" })).toThrow(/GIF_PROVIDER/);
+    expect(() => parseEnv({ ...prodOk, FEATURE_GIFS: "true", GIF_PROVIDER: "giphy" })).toThrow(
+      /GIPHY_API_KEY/,
+    );
+    expect(() =>
+      parseEnv({ ...prodOk, FEATURE_GIFS: "true", GIF_PROVIDER: "giphy", GIPHY_API_KEY: "k" }),
+    ).not.toThrow();
+  });
 });

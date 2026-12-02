@@ -11,6 +11,7 @@ import { canSee, visibleUserIds } from "./visibility";
 import { miniProfiles, profileCards } from "./profile-dto";
 import { pairLockKey } from "./matches";
 import { moderateText } from "./spark";
+import { invalidateDoubleDates } from "./double-dates";
 
 // ───────────── Friend requests ─────────────
 
@@ -55,7 +56,7 @@ export async function sendFriendRequest(senderId: string, raw: unknown) {
   return out;
 }
 
-async function createFriendshipTx(
+export async function createFriendshipTx(
   tx: Parameters<Parameters<typeof serializable>[0]>[0],
   a: string,
   b: string,
@@ -195,6 +196,7 @@ export async function removeFriend(userId: string, friendshipId: string) {
       where: { id: f.id },
       data: { status: "REMOVED", removedAt: new Date() },
     });
+    await invalidateDoubleDates(tx, { friendshipId: f.id });
     if (f.conversation) {
       await tx.conversationMember.updateMany({
         where: { conversationId: f.conversation.id },
@@ -221,6 +223,7 @@ export async function listCircles(userId: string) {
   await assertMember(userId);
   const circles = await db.circle.findMany({
     where: {
+      removedAt: null,
       OR: [
         { visibility: "OPEN" },
         { members: { some: { userId, status: { in: ["ACTIVE", "INVITED"] } } } },
@@ -242,6 +245,7 @@ export async function listCircles(userId: string) {
     interest: c.interest?.label ?? null,
     memberCount: c._count.members,
     myStatus: c.members[0]?.status ?? null,
+    isOwner: c.members[0]?.role === "OWNER" && c.members[0]?.status === "ACTIVE",
     isDemo: c.isDemo,
   }));
 }
@@ -290,7 +294,7 @@ export async function joinCircle(userId: string, circleId: string) {
       where: { id: circleId },
       include: { conversation: true },
     });
-    if (!c) throw new AppError("NOT_FOUND", "Circle not found");
+    if (!c || c.removedAt) throw new AppError("NOT_FOUND", "Circle not found");
     const me = await tx.circleMember.findUnique({
       where: { circleId_userId: { circleId, userId } },
     });
@@ -339,6 +343,8 @@ export async function inviteToCircle(userId: string, circleId: string, inviteeId
   });
   if (owner?.role !== "OWNER" || owner.status !== "ACTIVE")
     throw new AppError("FORBIDDEN", "Only the circle owner can invite");
+  const circle = await db.circle.findUnique({ where: { id: circleId } });
+  if (!circle || circle.removedAt) throw new AppError("NOT_FOUND", "Circle not found");
   const [lo, hi] = canonicalPair(userId, inviteeId);
   const friends = await db.friendship.findFirst({
     where: { userLowId: lo, userHighId: hi, status: "ACTIVE" },
@@ -364,6 +370,42 @@ export async function inviteToCircle(userId: string, circleId: string, inviteeId
     );
   });
   kickOutbox();
+}
+
+/**
+ * The owner's friends, with where each stands in this circle. Only the owner may call this, and
+ * it only ever lists people who are already the owner's friends (never a discovery surface).
+ */
+export async function circleInviteCandidates(userId: string, circleId: string) {
+  await assertMember(userId);
+  const owner = await db.circleMember.findUnique({
+    where: { circleId_userId: { circleId, userId } },
+    include: { circle: { select: { removedAt: true } } },
+  });
+  if (owner?.role !== "OWNER" || owner.status !== "ACTIVE" || owner.circle.removedAt)
+    throw new AppError("FORBIDDEN", "Only the circle owner can invite");
+  const friends = await listFriends(userId);
+  const ids = friends.map((f) => f.profile.userId);
+  const members = await db.circleMember.findMany({
+    where: { circleId, userId: { in: ids } },
+    select: { userId: true, status: true },
+  });
+  const status = new Map(members.map((m) => [m.userId, m.status]));
+  return friends.map((f) => {
+    const s = status.get(f.profile.userId);
+    return {
+      profile: f.profile,
+      // REMOVED people are shown as unavailable without saying why.
+      state:
+        s === "ACTIVE"
+          ? ("MEMBER" as const)
+          : s === "INVITED"
+            ? ("INVITED" as const)
+            : s === "REMOVED"
+              ? ("UNAVAILABLE" as const)
+              : ("CAN_INVITE" as const),
+    };
+  });
 }
 
 export async function circleSuggestions(userId: string) {

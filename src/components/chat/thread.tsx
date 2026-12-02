@@ -15,6 +15,7 @@ import { DemoBadge } from "@/components/ui/chip";
 import { onRealtime } from "@/components/shell/realtime";
 import { cn } from "@/components/ui/cn";
 import { MESSAGE_MAX } from "@/lib/validation/domain";
+import { PlanDoubleDate } from "@/components/dating/double-date";
 
 type Msg = {
   id: string;
@@ -27,16 +28,23 @@ type Msg = {
   createdAt: string;
   replyTo: { id: string; body: string; senderId: string | null } | null;
   reactions: { emoji: string; count: number; mine: boolean }[];
+  gif: { id: string; url: string } | null;
+  attachments: { id: string; url: string; width: number | null; height: number | null }[];
+};
+type Flags = {
+  flags: { chatImages?: boolean; gifs?: boolean; gifProvider?: string; doubleDates?: boolean };
 };
 type Detail = {
   id: string;
-  kind: "DATING" | "FRIEND" | "HANGOUT" | "GROUP";
+  kind: "DATING" | "FRIEND" | "HANGOUT" | "GROUP" | "DOUBLE_DATE";
   archived: boolean;
   muted: boolean;
+  groupName: string | null;
   matchId?: string;
   friendshipId?: string;
   hangoutId?: string;
   circleId?: string;
+  doubleDateId?: string;
   members: {
     userId: string;
     displayName: string;
@@ -50,6 +58,8 @@ type Pending = {
   body: string;
   replyTo: Msg["replyTo"];
   status: "sending" | "failed";
+  /** Photos and GIFs can't be blindly re-sent from the pending row; they're dropped on failure. */
+  media?: boolean;
 };
 const REACTIONS = ["❤️", "😂", "😮", "😢", "🔥", "👍"];
 
@@ -77,8 +87,22 @@ export function ChatThread({ id }: { id: string }) {
   const [replyTo, setReplyTo] = useState<Msg | null>(null);
   const [picker, setPicker] = useState<string | null>(null);
   const [typing, setTyping] = useState<string | null>(null);
-  const [report, setReport] = useState<{ messageIds: string[] } | null>(null);
+  const [report, setReport] = useState<{
+    userId: string;
+    name: string;
+    messageIds: string[];
+  } | null>(null);
+  const [pickReport, setPickReport] = useState(false);
+  const [planDD, setPlanDD] = useState(false);
   const [ideas, setIdeas] = useState(false);
+  const [gifOpen, setGifOpen] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const catalog = useQuery({
+    queryKey: ["catalog"],
+    queryFn: () => api<Flags>("/api/catalog"),
+    staleTime: 5 * 60_000,
+  });
+  const flags = catalog.data?.flags ?? {};
   const bottom = useRef<HTMLDivElement>(null);
   const lastTyping = useRef(0);
 
@@ -93,7 +117,10 @@ export function ChatThread({ id }: { id: string }) {
     [detail.data],
   );
   const other = detail.data?.members.find((m) => !m.isMe);
-  const group = detail.data?.kind === "HANGOUT" || detail.data?.kind === "GROUP";
+  const group =
+    detail.data?.kind === "HANGOUT" ||
+    detail.data?.kind === "GROUP" ||
+    detail.data?.kind === "DOUBLE_DATE";
   const lastMine = [...all].reverse().find((m) => m.mine);
   const seen =
     !group &&
@@ -148,6 +175,59 @@ export function ChatThread({ id }: { id: string }) {
     }
   }
 
+  async function sendMedia(label: string, payload: () => Promise<Record<string, unknown>>) {
+    const clientMessageId = newClientId();
+    setPending((p) => [
+      ...p,
+      { clientMessageId, body: label, replyTo: null, status: "sending", media: true },
+    ]);
+    try {
+      const extra = await payload();
+      await api(`/api/conversations/${id}/messages`, {
+        body: { clientMessageId, body: "", ...extra },
+      });
+      await qc.invalidateQueries({ queryKey: ["messages", id] });
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Not sent", "error");
+    } finally {
+      setPending((p) => p.filter((x) => x.clientMessageId !== clientMessageId));
+    }
+  }
+
+  function sendPhoto(file: File) {
+    if (file.size > 10 * 1024 * 1024) return toast("Photos must be 10 MB or smaller", "error");
+    void sendMedia("Sending photo…", async () => {
+      const intent = await api<{
+        attachmentId: string;
+        uploadUrl: string;
+        headers: Record<string, string>;
+      }>(`/api/conversations/${id}/attachments`, {
+        body: { mimeType: file.type, sizeBytes: file.size },
+      });
+      const put = await fetch(intent.uploadUrl, {
+        method: "PUT",
+        headers: intent.headers,
+        body: file,
+      });
+      if (!put.ok) throw new Error("Upload failed. Check your connection and try again.");
+      await api(`/api/conversations/${id}/attachment-finalize`, {
+        body: { attachmentId: intent.attachmentId },
+      });
+      return { attachmentId: intent.attachmentId };
+    });
+  }
+
+  function reportMember(userId: string, name: string) {
+    setReport({
+      userId,
+      name,
+      messageIds: all
+        .filter((m) => m.senderId === userId)
+        .slice(-5)
+        .map((m) => m.id),
+    });
+  }
+
   async function react(m: Msg, emoji: string) {
     setPicker(null);
     await api(`/api/conversations/${id}/reactions`, { body: { messageId: m.id, emoji } }).catch(
@@ -163,13 +243,17 @@ export function ChatThread({ id }: { id: string }) {
         ? "Unmatch? The chat closes for both of you."
         : d.kind === "FRIEND"
           ? "Remove friend? The chat closes for both of you."
-          : "Leave this group?";
+          : d.kind === "DOUBLE_DATE"
+            ? "Call off this double date? The chat closes for all four of you."
+            : "Leave this group?";
     if (!confirm(msg)) return;
     try {
       if (d.kind === "DATING") await api(`/api/matches/${d.matchId}/unmatch`, { body: {} });
       else if (d.kind === "FRIEND")
         await api(`/api/friends/${d.friendshipId}`, { method: "DELETE" });
       else if (d.kind === "HANGOUT") await api(`/api/hangouts/${d.hangoutId}/leave`, { body: {} });
+      else if (d.kind === "DOUBLE_DATE")
+        await api(`/api/double-dates/${d.doubleDateId}/cancel`, { body: {} });
       else await api(`/api/circles/${d.circleId}/leave`, { body: {} });
       qc.invalidateQueries({ queryKey: ["conversations"] });
       router.replace("/chats");
@@ -208,9 +292,7 @@ export function ChatThread({ id }: { id: string }) {
   const d = detail.data;
   const title = d
     ? group
-      ? d.kind === "HANGOUT"
-        ? "Hangout chat"
-        : "Circle chat"
+      ? (d.groupName ?? (d.kind === "HANGOUT" ? "Hangout chat" : "Circle chat"))
       : (other?.displayName ?? "")
     : "";
   return (
@@ -228,7 +310,7 @@ export function ChatThread({ id }: { id: string }) {
             {typing
               ? `${typing} is typing…`
               : group
-                ? `${d?.members.length ?? 0} members`
+                ? `${d?.kind === "HANGOUT" ? "Hangout" : d?.kind === "DOUBLE_DATE" ? "Spark" : "Circle"} · ${d?.members.length ?? 0} members`
                 : d?.kind === "DATING"
                   ? "Spark match"
                   : "Friend"}
@@ -252,19 +334,16 @@ export function ChatThread({ id }: { id: string }) {
                 {d.kind === "DATING" ? (
                   <MenuItem onSelect={() => setIdeas(true)}>Date ideas</MenuItem>
                 ) : null}
+                {d.kind === "DATING" && flags.doubleDates ? (
+                  <MenuItem onSelect={() => setPlanDD(true)}>Plan a double date</MenuItem>
+                ) : null}
                 {!group && other ? (
-                  <MenuItem
-                    onSelect={() =>
-                      setReport({
-                        messageIds: all
-                          .filter((m) => !m.mine)
-                          .slice(-5)
-                          .map((m) => m.id),
-                      })
-                    }
-                  >
+                  <MenuItem onSelect={() => reportMember(other.userId, other.displayName)}>
                     Report {other.displayName}
                   </MenuItem>
+                ) : null}
+                {group ? (
+                  <MenuItem onSelect={() => setPickReport(true)}>Report a member</MenuItem>
                 ) : null}
                 {d.kind === "HANGOUT" ? (
                   <MenuItem onSelect={() => router.push(`/hangouts/${d.hangoutId}`)}>
@@ -276,7 +355,9 @@ export function ChatThread({ id }: { id: string }) {
                     ? "Unmatch"
                     : d.kind === "FRIEND"
                       ? "Remove friend"
-                      : "Leave"}
+                      : d.kind === "DOUBLE_DATE"
+                        ? "Call off double date"
+                        : "Leave"}
                 </MenuItem>
               </DropdownMenu.Content>
             </DropdownMenu.Portal>
@@ -353,13 +434,13 @@ export function ChatThread({ id }: { id: string }) {
             <li key={p.clientMessageId} className="flex flex-col items-end">
               <div
                 className={cn(
-                  "bg-coral max-w-[80%] rounded-[20px] rounded-br-md px-4 py-2.5 text-[15px] text-white",
+                  "bg-coral-fill text-on-accent max-w-[80%] rounded-[20px] rounded-br-md px-4 py-2.5 text-[15px]",
                   p.status === "sending" && "opacity-70",
                 )}
               >
                 {p.body}
               </div>
-              {p.status === "failed" ? (
+              {p.status === "failed" && !p.media ? (
                 <button
                   className="tap text-danger-ink mt-0.5 text-xs font-medium"
                   onClick={() => send(p.body, p.clientMessageId, null)}
@@ -404,6 +485,52 @@ export function ChatThread({ id }: { id: string }) {
             </div>
           ) : null}
           <div className="flex items-end gap-2 pb-2">
+            {flags.chatImages ? (
+              <>
+                <input
+                  ref={fileInput}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="sr-only"
+                  tabIndex={-1}
+                  aria-hidden
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = "";
+                    if (f) sendPhoto(f);
+                  }}
+                />
+                <IconButton
+                  type="button"
+                  label="Send a photo"
+                  className="size-11"
+                  onClick={() => fileInput.current?.click()}
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    className="size-5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    aria-hidden
+                  >
+                    <rect x="3" y="5" width="18" height="14" rx="3" />
+                    <circle cx="9" cy="10" r="1.6" />
+                    <path d="m4 17 5-4 4 3 3-2 4 3" />
+                  </svg>
+                </IconButton>
+              </>
+            ) : null}
+            {flags.gifs ? (
+              <IconButton
+                type="button"
+                label="Send a GIF"
+                className="size-11 text-xs font-bold"
+                onClick={() => setGifOpen(true)}
+              >
+                GIF
+              </IconButton>
+            ) : null}
             <label htmlFor="composer" className="sr-only">
               Message
             </label>
@@ -436,19 +563,60 @@ export function ChatThread({ id }: { id: string }) {
           </div>
         </form>
       )}
+      {flags.gifs ? (
+        <GifPicker
+          open={gifOpen}
+          onOpenChange={setGifOpen}
+          demo={flags.gifProvider === "dev"}
+          onPick={(gifId) => {
+            setGifOpen(false);
+            void sendMedia("Sending GIF…", async () => ({ gifId }));
+          }}
+        />
+      ) : null}
       {d?.kind === "DATING" && d.matchId ? (
         <DateIdeas open={ideas} onOpenChange={setIdeas} matchId={d.matchId} />
       ) : null}
-      {other ? (
+      {report ? (
         <ReportSheet
-          open={!!report}
+          open
           onOpenChange={(o) => !o && setReport(null)}
           targetType="USER"
-          targetId={other.userId}
-          name={other.displayName}
-          evidenceMessageIds={report?.messageIds ?? []}
-          onDone={() => router.replace("/chats")}
+          targetId={report.userId}
+          name={report.name}
+          evidenceMessageIds={report.messageIds}
+          onDone={() => (group ? setReport(null) : router.replace("/chats"))}
         />
+      ) : null}
+      {group && d ? (
+        <Sheet
+          open={pickReport}
+          onOpenChange={setPickReport}
+          title="Report a member"
+          description="Their recent messages here are included as evidence. They won't know who reported them."
+        >
+          <ul className="space-y-2">
+            {d.members
+              .filter((m) => !m.isMe)
+              .map((m) => (
+                <li key={m.userId}>
+                  <button
+                    type="button"
+                    className="tap bg-surface ring-line hover:bg-surface-2 w-full rounded-2xl px-4 text-left font-medium ring-1"
+                    onClick={() => {
+                      setPickReport(false);
+                      reportMember(m.userId, m.displayName);
+                    }}
+                  >
+                    {m.displayName}
+                  </button>
+                </li>
+              ))}
+          </ul>
+        </Sheet>
+      ) : null}
+      {d?.kind === "DATING" && d.matchId && flags.doubleDates ? (
+        <PlanDoubleDate open={planDD} onOpenChange={setPlanDD} matchId={d.matchId} />
       ) : null}
     </div>
   );
@@ -487,6 +655,8 @@ function Bubble({
   onPick: () => void;
   names: Map<string, string>;
 }) {
+  const media = !m.deleted && (m.attachments[0] || m.gif);
+  const mediaOnly = media && !m.body;
   return (
     <div className="group flex max-w-[82%] items-end gap-1">
       {m.mine ? <BubbleActions onReply={onReply} onPick={onPick} /> : null}
@@ -498,13 +668,20 @@ function Bubble({
           aria-label={
             m.deleted
               ? "Deleted message"
-              : `${m.mine ? "You" : (names.get(m.senderId ?? "") ?? "They")}: ${m.body}. Tap for reactions.`
+              : `${m.mine ? "You" : (names.get(m.senderId ?? "") ?? "They")}: ${
+                  m.attachments.length ? "Photo. " : m.gif ? "GIF. " : ""
+                }${m.body}. Tap for reactions.`
           }
           className={cn(
-            "block rounded-[20px] px-4 py-2.5 text-left text-[15px] leading-snug break-words whitespace-pre-wrap",
-            m.mine
-              ? "bg-coral rounded-br-md text-white"
-              : "bg-surface ring-line rounded-bl-md ring-1",
+            "block text-left text-[15px] leading-snug break-words whitespace-pre-wrap",
+            mediaOnly
+              ? "focus-visible:ring-coral-ink overflow-hidden rounded-[20px] focus-visible:ring-2"
+              : cn(
+                  "rounded-[20px] px-4 py-2.5",
+                  m.mine
+                    ? "bg-coral-fill text-on-accent rounded-br-md"
+                    : "bg-surface ring-line rounded-bl-md ring-1",
+                ),
             m.deleted && "italic opacity-60",
           )}
         >
@@ -512,11 +689,35 @@ function Bubble({
             <span
               className={cn(
                 "mb-1 block border-l-2 pl-2 text-xs",
-                m.mine ? "border-white/60 text-white/80" : "border-line-strong text-ink-3",
+                m.mine ? "border-on-accent/60 text-on-accent/85" : "border-line-strong text-ink-3",
               )}
             >
               {m.replyTo.body}
             </span>
+          ) : null}
+          {!m.deleted && m.attachments[0] ? (
+            <img
+              src={m.attachments[0].url}
+              alt=""
+              width={m.attachments[0].width ?? undefined}
+              height={m.attachments[0].height ?? undefined}
+              loading="lazy"
+              className={cn(
+                "block h-auto max-h-80 w-60 max-w-full object-cover",
+                mediaOnly ? "rounded-[20px]" : "-mx-2 -mt-0.5 mb-1 rounded-2xl",
+              )}
+            />
+          ) : null}
+          {!m.deleted && m.gif ? (
+            <img
+              src={m.gif.url}
+              alt=""
+              loading="lazy"
+              className={cn(
+                "block h-auto w-52 max-w-full",
+                mediaOnly ? "rounded-[20px]" : "-mx-2 -mt-0.5 mb-1 rounded-2xl",
+              )}
+            />
           ) : null}
           {m.deleted ? "Message deleted" : m.body}
         </button>
@@ -552,6 +753,85 @@ function BubbleActions({ onReply }: { onReply: () => void; onPick: () => void })
     >
       ↩
     </button>
+  );
+}
+
+type GifItem = { id: string; title: string; previewUrl: string; width: number; height: number };
+function GifPicker({
+  open,
+  onOpenChange,
+  onPick,
+  demo,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  onPick: (id: string) => void;
+  demo: boolean;
+}) {
+  const [q, setQ] = useState("");
+  const [term, setTerm] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setTerm(q.trim()), 300);
+    return () => clearTimeout(t);
+  }, [q]);
+  const res = useQuery({
+    queryKey: ["gifs", term],
+    queryFn: () =>
+      api<{ items: GifItem[] }>(`/api/gifs${term ? `?q=${encodeURIComponent(term)}` : ""}`),
+    enabled: open,
+    staleTime: 60_000,
+  });
+  return (
+    <Sheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Send a GIF"
+      description={
+        demo
+          ? "Development GIFs (generated, labelled DEMO). Try “hi”, “lol” or “coffee”."
+          : "Search runs through FLAMES, so the GIF service doesn't see who you are."
+      }
+    >
+      <label htmlFor="gif-search" className="sr-only">
+        Search GIFs
+      </label>
+      <input
+        id="gif-search"
+        type="search"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder="Search GIFs"
+        maxLength={50}
+        className="bg-surface ring-line-strong focus:ring-coral-ink mb-3 h-11 w-full rounded-2xl px-4 ring-1 focus:ring-2 focus:outline-none"
+      />
+      {res.isLoading ? (
+        <LoadingList rows={2} />
+      ) : res.error ? (
+        <ErrorState error={res.error} onRetry={() => res.refetch()} />
+      ) : !res.data?.items.length ? (
+        <p className="text-ink-2 py-6 text-center text-sm">No GIFs found.</p>
+      ) : (
+        <ul className="grid grid-cols-3 gap-2">
+          {res.data.items.map((g) => (
+            <li key={g.id}>
+              <button
+                type="button"
+                onClick={() => onPick(g.id)}
+                className="focus-visible:ring-coral-ink block w-full overflow-hidden rounded-xl focus-visible:ring-2"
+                aria-label={`Send GIF: ${g.title}`}
+              >
+                <img
+                  src={g.previewUrl}
+                  alt=""
+                  loading="lazy"
+                  className="bg-surface-2 aspect-[4/3] w-full object-cover"
+                />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Sheet>
   );
 }
 

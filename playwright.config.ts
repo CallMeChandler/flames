@@ -5,7 +5,10 @@ import { defineConfig, devices } from "@playwright/test";
  * `pnpm db:seed` first). Uses synthetic demo data and the mock/dev adapters only.
  */
 const PORT = 3100;
-const URL = `http://localhost:${PORT}`;
+// Set E2E_BASE_URL=http://localhost:3000 to run against an already-running `pnpm dev`
+// (Next allows only one dev server per project directory).
+const EXTERNAL = process.env.E2E_BASE_URL;
+const URL = EXTERNAL ?? `http://localhost:${PORT}`;
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -24,13 +27,24 @@ export default defineConfig({
         viewport: { width: 375, height: 760 },
       },
     },
-    { name: "desktop", use: { ...devices["Desktop Chrome"] }, testMatch: /smoke\.spec\.ts/ },
+    {
+      name: "desktop",
+      use: { ...devices["Desktop Chrome"] },
+      testMatch: /(smoke|a11y)\.spec\.ts/,
+    },
+    // iOS Safari engine. Runs in CI (Ubuntu); WebKit needs Ubuntu system libraries, so it's
+    // opt-in locally with E2E_WEBKIT=1.
+    ...(process.env.CI || process.env.E2E_WEBKIT
+      ? [{ name: "webkit-iphone", use: { ...devices["iPhone 13"] } }]
+      : []),
   ],
-  webServer: {
-    command: `./node_modules/.bin/next dev --port ${PORT}`,
-    url: URL,
-    reuseExistingServer: true,
-    timeout: 180_000,
-    env: { APP_URL: URL, BETTER_AUTH_URL: URL },
-  },
+  webServer: EXTERNAL
+    ? undefined
+    : {
+        command: `./node_modules/.bin/next dev --port ${PORT}`,
+        url: URL,
+        reuseExistingServer: true,
+        timeout: 180_000,
+        env: { APP_URL: URL, BETTER_AUTH_URL: URL },
+      },
 });

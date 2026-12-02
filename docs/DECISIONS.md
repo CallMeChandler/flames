@@ -36,3 +36,33 @@ Engineering choices made within the spec. Product/owner decisions remain open ab
 - **CSP:** per-request nonce for scripts (`strict-dynamic`, plus `wasm-unsafe-eval` for the liveness detector). `style-src 'unsafe-inline'` is required by Motion/SSR style attributes. `Permissions-Policy: geolocation=()` enforces "no live location" at the browser level. The AWS liveness CDN/endpoint allowlist must be verified on real devices.
 - **Hotspots/map:** 8 fictional demo hotspots on an illustrative SVG map (coordinates 0–1000). The real inventory and photo rights are still owner inputs.
 - **Logo:** original six-slot asterisk (F·L·A·M·E·S) placeholder with mono/app-icon variants. **Not final brand approval.**
+
+## Implementation decisions (recorded 2026-12-01, build session 2)
+
+- **Repository:** pushed to `github.com/CallMeChandler/flames` (public) at the owner's request. Work continues on `build/remaining-work`. No other external account was used.
+- **Staff roles:** created and removed only with `pnpm staff grant|revoke|list` by someone with database access. There is deliberately no web route. The command refuses to remove the last ADMIN, signs out revoked staff, and audits each change with actor `cli`.
+- **Report triage:** severity order is a proposed default. Urgent: underage, exploitation, non-consensual imagery. High: unsafe meetup, harassment, substance procurement, hate. Everything else is normal. Claiming uses a conditional update so only one moderator wins.
+- **Admin overview:** aggregate counts only, and any value from 1 to 4 shows as "<5". There's no per-user analytics and no third-party analytics SDK.
+- **Chat images (`FEATURE_CHAT_IMAGES`, off by default):** image content is screened with AWS Rekognition `DetectModerationLabels`, using the same account and region as verification. The proposed block list covers sexual, violent/graphic, hate and drug-related labels; swimwear, alcohol, tobacco and gambling are allowed. **Owner to confirm.** Scanner errors fail closed. Production refuses to start with the mock scanner.
+- **Open launch blocker:** label-based screening does **not** detect known child-abuse material. A hash-matching service (PhotoDNA-style) must be chosen before chat images are enabled in production.
+- **GIFs (`FEATURE_GIFS`, off by default):** GIPHY adapter, server-side search plus a media proxy, so the provider never sees members' IPs or cookies. Content rating `g` by default. A GIF is stored as a provider id; its URL is never stored. The provider choice still needs a privacy review.
+- **Double Dates (`FEATURE_DOUBLE_DATES`):**
+  - **Who:** an organizer with a Spark match, plus a Circle friend who brings one of their own matches. All four must accept.
+  - **Staged reveal:** until everyone accepts, each person sees only who they already know.
+  - **Declines:** closing doesn't say who declined.
+  - **Cancellation:** unmatch, unfriend, a block among the four, or account deletion cancels it.
+  - **Limits:** expires after 7 days; at most 3 in progress per person. These limits are proposed defaults.
+  - **No separate setting:** the per-invite acceptance is the "opt-in". There is no profile-level Double Dates toggle.
+- **Missed Connections (`FEATURE_MISSED_CONNECTIONS`):**
+  - **Event-anchored:** a post is tied to a hangout the author attended, and only that hangout's accepted attendees can see it. There's no location- or time-based posting, so nobody can be tracked.
+  - **Pre-moderated:** contact details are refused, appearance words are flagged, and every post waits for staff approval.
+  - **Anonymous to readers:** responders are revealed to the author only. Accepting creates a friendship and a chat.
+  - **Windows:** posting closes after 72 hours and posts expire after 7 days. Both are proposed defaults.
+- **Retention:** `RETENTION_*` settings exist for notifications, closed chats, ended hangout chats, report evidence, verification sessions and audit logs. **All are off by default.** The schedule is still an owner/legal decision; suggested values are in `.env.example` comments.
+- **Colour contrast:** white on brand coral (#FF416C) is 3.4:1, which fails WCAG AA for normal text. Added the `--coral-fill` token for filled surfaces that carry text:
+  - light mode: #D81B55, 5.0:1 with white;
+  - dark mode: #FF4F78 with midnight text, 5.9:1.
+  
+  Brand coral is unchanged for decoration. This is a design-token change for the brand owner to confirm.
+- **Error monitoring:** still not added. Sentry or similar sends data to a third party and needs the owner's account choice and a privacy review. `SENTRY_DSN` stays reserved.
+- **Hosting config:** `vercel.json` schedules the maintenance cron every 15 minutes. The cron endpoint accepts GET (what Vercel sends) as well as POST. Nothing has been deployed.

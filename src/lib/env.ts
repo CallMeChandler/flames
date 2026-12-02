@@ -10,6 +10,13 @@ const optionalString = z
   .optional()
   .transform((v) => (v && v.trim().length > 0 ? v.trim() : undefined));
 
+/** Blank/unset → undefined (keep forever); otherwise an integer number of days ≥ min. */
+const days = (min: number) =>
+  z.preprocess(
+    (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+    z.coerce.number().int().min(min).optional(),
+  );
+
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   DEMO_MODE: bool,
@@ -48,6 +55,23 @@ const schema = z.object({
   FEATURE_DOUBLE_DATES: bool,
   FEATURE_MISSED_CONNECTIONS: bool,
   FEATURE_FLAMES_GAME: bool,
+  // Chat images: uploads are decoded, stripped of metadata and scanned before anyone sees them.
+  FEATURE_CHAT_IMAGES: bool,
+  IMAGE_MODERATION_PROVIDER: z.enum(["mock", "aws"]).default("mock"),
+  IMAGE_MODERATION_MIN_CONFIDENCE: z.coerce.number().min(40).max(99).default(60),
+  // GIFs: searched server-side and proxied, so the provider never sees members' IPs or cookies.
+  FEATURE_GIFS: bool,
+  GIF_PROVIDER: z.enum(["dev", "giphy"]).default("dev"),
+  GIPHY_API_KEY: optionalString,
+  GIF_CONTENT_RATING: z.enum(["g", "pg"]).default("g"),
+  // Retention (days). Unset = keep. The schedule is an owner/legal decision (see DECISIONS.md);
+  // these switches only make an agreed schedule enforceable by the maintenance cron.
+  RETENTION_NOTIFICATIONS_DAYS: days(7),
+  RETENTION_CLOSED_CHAT_DAYS: days(7),
+  RETENTION_ENDED_HANGOUT_CHAT_DAYS: days(7),
+  RETENTION_RESOLVED_REPORT_EVIDENCE_DAYS: days(30),
+  RETENTION_AUDIT_LOG_DAYS: days(180),
+  RETENTION_VERIFICATION_SESSION_DAYS: days(1),
   CRUSH_MAX_ACTIVE: z.coerce.number().int().min(1).max(20).default(5),
 });
 
@@ -92,6 +116,14 @@ export function parseEnv(source: Record<string, string | undefined>): ServerEnv 
       problems.push("AWS_REGION is required");
     if (env.REALTIME_PROVIDER === "ably" && !env.ABLY_API_KEY)
       problems.push("ABLY_API_KEY is required");
+    if (env.FEATURE_CHAT_IMAGES && env.IMAGE_MODERATION_PROVIDER === "mock")
+      problems.push("FEATURE_CHAT_IMAGES requires IMAGE_MODERATION_PROVIDER=aws in production");
+    if (env.FEATURE_CHAT_IMAGES && env.IMAGE_MODERATION_PROVIDER === "aws" && !env.AWS_REGION)
+      problems.push("AWS_REGION is required for image moderation");
+    if (env.FEATURE_GIFS && env.GIF_PROVIDER === "dev")
+      problems.push("FEATURE_GIFS requires a real GIF_PROVIDER in production");
+    if (env.FEATURE_GIFS && env.GIF_PROVIDER === "giphy" && !env.GIPHY_API_KEY)
+      problems.push("GIPHY_API_KEY is required");
     if (problems.length) throw new ConfigError(`Refusing to start: ${problems.join("; ")}`);
   } else if (!env.DEMO_MODE) {
     // Outside production, local substitutes are only allowed in explicit demo/test mode.
@@ -99,7 +131,9 @@ export function parseEnv(source: Record<string, string | undefined>): ServerEnv 
       env.EMAIL_PROVIDER === "dev" ||
       env.STORAGE_PROVIDER === "local" ||
       env.VERIFICATION_PROVIDER === "mock" ||
-      env.ELIGIBILITY_PROVIDER === "dev_self_declaration";
+      env.ELIGIBILITY_PROVIDER === "dev_self_declaration" ||
+      (env.FEATURE_CHAT_IMAGES && env.IMAGE_MODERATION_PROVIDER === "mock") ||
+      (env.FEATURE_GIFS && env.GIF_PROVIDER === "dev");
     if (local && env.NODE_ENV !== "test")
       throw new ConfigError("Local substitute adapters require DEMO_MODE=true");
   }

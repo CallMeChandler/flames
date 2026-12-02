@@ -20,12 +20,14 @@ const KIND_DOT: Record<string, string> = {
   FRIEND: "bg-violet",
   HANGOUT: "bg-amber",
   GROUP: "bg-violet",
+  DOUBLE_DATE: "bg-coral",
 };
 const KIND_LABEL: Record<string, string> = {
   DATING: "Spark",
   FRIEND: "Friend",
   HANGOUT: "Hangout",
   GROUP: "Circle",
+  DOUBLE_DATE: "Double date",
 };
 
 function ago(iso: string) {
@@ -41,9 +43,39 @@ export default function ChatsPage() {
     queryKey: ["conversations"],
     queryFn: () => api<{ items: Convo[] }>("/api/conversations"),
   });
+  const catalog = useQuery({
+    queryKey: ["catalog"],
+    queryFn: () => api<{ flags: { doubleDates?: boolean } }>("/api/catalog"),
+    staleTime: 5 * 60_000,
+  });
+  const dd = useQuery({
+    queryKey: ["double-dates"],
+    queryFn: () => api<{ items: { needsMyAnswer: boolean }[] }>("/api/double-dates"),
+    enabled: !!catalog.data?.flags.doubleDates,
+  });
+  const ddPending = dd.data?.items.filter((d) => d.needsMyAnswer).length ?? 0;
   return (
     <div>
-      <PageHeader title="Chats" />
+      <PageHeader
+        title="Chats"
+        right={
+          catalog.data?.flags.doubleDates ? (
+            <Link
+              href="/double-dates"
+              className="tap bg-surface ring-line-strong hover:bg-surface-2 inline-flex items-center gap-2 rounded-xl px-3.5 text-sm font-medium ring-1"
+            >
+              Double dates
+              {ddPending ? (
+                <span className="bg-coral-fill text-on-accent grid min-w-5 place-items-center rounded-full px-1.5 text-xs">
+                  <span className="sr-only">, </span>
+                  {ddPending}
+                  <span className="sr-only"> waiting for you</span>
+                </span>
+              ) : null}
+            </Link>
+          ) : null
+        }
+      />
       <div className="px-3">
         {q.isLoading ? (
           <LoadingList />
@@ -109,7 +141,7 @@ export default function ChatsPage() {
                         </span>
                       ) : null}
                       {c.unread ? (
-                        <span className="bg-coral ml-auto grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-bold text-white">
+                        <span className="bg-coral-fill text-on-accent ml-auto grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-bold">
                           {c.unread}
                         </span>
                       ) : null}

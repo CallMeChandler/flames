@@ -2,7 +2,7 @@
 
 **More than a match.** A mobile-first, installable dating (Spark), friendship (Circle) and campus-plans (Hangouts) PWA for adult BIT Mesra students. Pre-release. **Not deployed and not open to real students.** See [docs/BUILD_STATUS.md](docs/BUILD_STATUS.md) for exactly what is built, what was tested and what blocks launch.
 
-Product specs live in [`docs/`](docs/): PRD, UI/UX, architecture, implementation plan and [decisions](docs/DECISIONS.md).
+Product specs live in [`docs/`](docs/): PRD, UI/UX, architecture, implementation plan and [decisions](docs/DECISIONS.md). Operations: [deployment guide](docs/DEPLOYMENT.md), [runbook (rollback, recovery, incidents)](docs/RUNBOOK.md), [moderation SOP draft](docs/MODERATION_SOP.md).
 
 ## Stack
 
@@ -32,9 +32,10 @@ Sign in with any email. In demo mode no email is sent: the code is captured at *
 | `pnpm test` | Unit tests |
 | `pnpm test:integration` | Starts an isolated throwaway PostgreSQL on :54330, applies migrations from empty, runs service-level tests (authorization, concurrency, privacy) |
 | `pnpm test:all` | Both |
-| `pnpm test:e2e` | Playwright against `next dev` on :3100 (needs `pnpm db:start` + seeded dev DB) |
+| `pnpm test:e2e` | Playwright against `next dev` on :3100 (needs `pnpm db:start` + seeded dev DB). Includes the axe accessibility suite. Set `E2E_BASE_URL=http://localhost:3000` to reuse a running `pnpm dev`; WebKit runs in CI or with `E2E_WEBKIT=1` |
 | `pnpm build` | Production build (does not need production secrets; config is validated at server boot) |
 | `pnpm db:migrate` | Create a new migration in development (`prisma migrate dev`) |
+| `pnpm staff list\|grant <email> ADMIN\|MODERATOR\|revoke <email>` | The only way to create or remove staff (no web route). Uses `DIRECT_URL`/`DATABASE_URL`; audited |
 
 ## Configuration
 
@@ -49,7 +50,10 @@ All variables are documented in [`.env.example`](.env.example). Each external se
 | Realtime | `REALTIME_PROVIDER=ably` + `ABLY_API_KEY` | `dev` in-process SSE (single instance) |
 | Age/campus eligibility | `manual_review` (staff) — **launch gate stays closed** until `LAUNCH_ELIGIBILITY_APPROVED=true` | `dev_self_declaration` |
 | Push | `VAPID_PUBLIC_KEY/PRIVATE_KEY/SUBJECT` | push disabled |
-| Cron | `CRON_SECRET` → `POST /api/cron/maintenance` (outbox, archive, cleanup) | — |
+| Chat images (`FEATURE_CHAT_IMAGES`) | `IMAGE_MODERATION_PROVIDER=aws` (Rekognition DetectModerationLabels) | `mock` (deterministic, labelled) |
+| GIFs (`FEATURE_GIFS`) | `GIF_PROVIDER=giphy` + `GIPHY_API_KEY` (server-side search + media proxy) | `dev` (generated "DEMO GIF"s) |
+| Cron | `CRON_SECRET` → `GET`/`POST /api/cron/maintenance` (outbox, archive, expiry, cleanup, retention); scheduled by `vercel.json` | — |
+| Retention | `RETENTION_*` days (blank = keep; schedule is an owner decision) | — |
 
 ### AWS setup outline (when approved)
 1. Choose a region where Rekognition Face Liveness is available (verify in AWS docs; `ap-south-1` availability must be confirmed).

@@ -8,6 +8,7 @@ import { audit } from "@/lib/audit";
 import { enqueue, kickOutbox } from "@/lib/notifications/outbox";
 import { REPORT_REASONS } from "@/lib/validation/domain";
 import { miniProfiles } from "./profile-dto";
+import { invalidateDoubleDates } from "./double-dates";
 
 /**
  * Block: immediate and cross-mode. Stops discovery both ways, closes 1:1 chats, invalidates
@@ -32,6 +33,7 @@ export async function blockUser(actorId: string, raw: unknown) {
       create: { actorId, targetId },
       update: {},
     });
+    await invalidateDoubleDates(tx, { users: [actorId, targetId] });
     await tx.like.updateMany({
       where: { status: "PENDING", ...pair },
       data: { status: "INVALIDATED" },
@@ -108,7 +110,15 @@ export async function listBlocked(actorId: string) {
 }
 
 export const reportSchema = z.object({
-  targetType: z.enum(["USER", "MESSAGE", "HANGOUT", "PHOTO", "PROMPT_ANSWER"]),
+  targetType: z.enum([
+    "USER",
+    "MESSAGE",
+    "HANGOUT",
+    "PHOTO",
+    "PROMPT_ANSWER",
+    "CIRCLE",
+    "MISSED_CONNECTION",
+  ]),
   targetId: z.string().min(1),
   reason: z.enum(REPORT_REASONS.map((r) => r.value) as [string, ...string[]]),
   details: z.string().trim().max(1000).optional(),
@@ -155,12 +165,44 @@ export async function createReport(reporterId: string, raw: unknown) {
       targetUserId =
         (await db.promptAnswer.findUnique({ where: { id: input.targetId } }))?.userId ?? null;
       break;
+    case "CIRCLE": {
+      // Only circles the reporter can see: open ones, or ones they belong to / were invited to.
+      const c = await db.circle.findFirst({
+        where: {
+          id: input.targetId,
+          removedAt: null,
+          OR: [
+            { visibility: "OPEN" },
+            { members: { some: { userId: reporterId, status: { in: ["ACTIVE", "INVITED"] } } } },
+          ],
+        },
+        select: { createdById: true },
+      });
+      targetUserId = c?.createdById ?? null;
+      break;
+    }
+    case "MISSED_CONNECTION": {
+      // Only attendees of the hangout (who are the only people who can see it) may report it.
+      const p = await db.missedConnection.findUnique({ where: { id: input.targetId } });
+      const seat = p
+        ? await db.hangoutMember.findUnique({
+            where: { hangoutId_userId: { hangoutId: p.hangoutId, userId: reporterId } },
+          })
+        : null;
+      targetUserId = p && seat?.status === "ACCEPTED" ? p.authorId : null;
+      break;
+    }
   }
   if (!targetUserId) throw new AppError("NOT_FOUND", "Not found");
   if (targetUserId === reporterId) throw new AppError("VALIDATION", "You can't report yourself");
 
-  const evidence: { messageId: string; body: string; sentAt: string; fromReportedUser: boolean }[] =
-    [];
+  const evidence: {
+    messageId: string;
+    body: string;
+    type: string;
+    sentAt: string;
+    fromReportedUser: boolean;
+  }[] = [];
   if (input.evidenceMessageIds.length) {
     const msgs = await db.message.findMany({ where: { id: { in: input.evidenceMessageIds } } });
     for (const m of msgs) {
@@ -171,6 +213,7 @@ export async function createReport(reporterId: string, raw: unknown) {
       evidence.push({
         messageId: m.id,
         body: m.body,
+        type: m.type,
         sentAt: m.createdAt.toISOString(),
         fromReportedUser: m.senderId === targetUserId,
       });

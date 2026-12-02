@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { AppError } from "@/lib/http/errors";
 import { audit } from "@/lib/audit";
 import { storage } from "@/lib/storage";
+import { invalidateDoubleDates } from "./double-dates";
 
 export async function setAccountPaused(userId: string, paused: boolean) {
   const p = await db.profile.findUnique({ where: { userId } });
@@ -214,7 +215,9 @@ export async function deleteAccount(userId: string, confirm: string) {
     await storage()
       .delete(k.objectKey)
       .catch(() => {});
+  const mediaAfter: string[] = [];
   await db.$transaction(async (tx) => {
+    await invalidateDoubleDates(tx, { userId });
     await tx.message.updateMany({
       where: { senderId: userId },
       data: { body: "", deletedAt: new Date() },
@@ -234,6 +237,13 @@ export async function deleteAccount(userId: string, confirm: string) {
     });
     const ids = owned.map((c) => c.id);
     if (ids.length) {
+      // Other people's images in conversations that are being removed go too (rows cascade;
+      // storage objects must be deleted explicitly).
+      const shared = await tx.attachment.findMany({
+        where: { conversationId: { in: ids } },
+        select: { objectKey: true },
+      });
+      mediaAfter.push(...shared.map((a) => a.objectKey));
       await tx.message.updateMany({
         where: { conversationId: { in: ids } },
         data: { replyToId: null },
@@ -249,4 +259,8 @@ export async function deleteAccount(userId: string, confirm: string) {
     });
     await tx.user.delete({ where: { id: userId } });
   });
+  for (const k of mediaAfter)
+    await storage()
+      .delete(k)
+      .catch(() => {});
 }

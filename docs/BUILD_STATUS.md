@@ -27,8 +27,12 @@ Repository: `github.com/CallMeChandler/flames`. Session 1 is on `main`; session 
 
 The session-2 E2E run reused the developer's running `pnpm dev` (`E2E_BASE_URL=http://localhost:3000`), because Next allows one dev server per directory.
 
+**CI on GitHub (2026-12-03, branch `fix/ci-e2e`):** ✅ `verify` (lint, typecheck, all Vitest, build) and ✅ `e2e` with **35 passed, 2 skipped** (the opt-in AWS liveness test), across Chromium mobile and desktop **and WebKit (iPhone 13)**.
+
+The WebKit run found a real bug: an email typed before the sign-in page finished loading never reached React state, so "Send code" refused it. It is fixed, with a regression test that fails without the fix. Earlier CI failures were caused by the e2e job lacking `.env` (eligibility defaulted to manual review) and, before that, a fixed 15-second database wait.
+
 **Not run (not counted as passed):**
-- **WebKit/iOS Playwright project:** configured, but WebKit needs Ubuntu system libraries (`libicu74`) that this Arch machine lacks. It runs in CI.
+- **WebKit locally:** it can't run on this Arch dev machine (it needs Ubuntu system libraries), so WebKit runs in CI only. CI is green.
 - **Real devices:** real-device PWA install and real AWS liveness.
 - **Real providers:** Rekognition image moderation, Ably, R2, Resend, Web Push delivery, GIPHY, and a Neon connection.
 - **Assistive technology:** a manual screen-reader audit (VoiceOver/TalkBack).

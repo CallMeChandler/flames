@@ -26,8 +26,15 @@ const schema = z.object({
   DB_DRIVER: z.enum(["pg", "neon"]).default("pg"),
   BETTER_AUTH_SECRET: z.string().min(32, "BETTER_AUTH_SECRET must be at least 32 characters"),
   BETTER_AUTH_URL: optionalString,
-  EMAIL_PROVIDER: z.enum(["dev", "resend"]).default("dev"),
+  EMAIL_PROVIDER: z.enum(["dev", "resend", "smtp"]).default("dev"),
   EMAIL_PROVIDER_API_KEY: optionalString,
+  // SMTP via Nodemailer (any provider: Gmail/Workspace, Zoho, Brevo, Amazon SES, …).
+  SMTP_HOST: optionalString,
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+  /** true = implicit TLS (port 465). false = STARTTLS, which is then required (port 587). */
+  SMTP_SECURE: bool,
+  SMTP_USER: optionalString,
+  SMTP_PASSWORD: optionalString,
   EMAIL_FROM: z.string().default("FLAMES <no-reply@example.invalid>"),
   GOOGLE_CLIENT_ID: optionalString,
   GOOGLE_CLIENT_SECRET: optionalString,
@@ -107,6 +114,10 @@ export function parseEnv(source: Record<string, string | undefined>): ServerEnv 
       problems.push("ELIGIBILITY_PROVIDER=dev_self_declaration is not allowed in production");
     if (env.EMAIL_PROVIDER === "resend" && !env.EMAIL_PROVIDER_API_KEY)
       problems.push("EMAIL_PROVIDER_API_KEY is required");
+    if (env.EMAIL_PROVIDER === "smtp" && !(env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASSWORD))
+      problems.push("SMTP_HOST, SMTP_USER and SMTP_PASSWORD are required for EMAIL_PROVIDER=smtp");
+    if (/example\.invalid/.test(env.EMAIL_FROM))
+      problems.push("EMAIL_FROM must be a real sender address");
     if (
       env.STORAGE_PROVIDER === "r2" &&
       !(env.R2_ACCOUNT_ID && env.R2_ACCESS_KEY_ID && env.R2_SECRET_ACCESS_KEY && env.R2_BUCKET)

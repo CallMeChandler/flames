@@ -25,7 +25,8 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
     "db:studio": "prisma studio",
-    "staff": "tsx scripts/staff.ts"
+    "staff": "tsx scripts/staff.ts",
+    "email:test": "tsx scripts/email-test.ts"
   },
   "dependencies": {
     "@aws-amplify/ui-react": "6.15.7",
@@ -47,6 +48,7 @@
     "geist": "1.9.2",
     "motion": "14.14.0",
     "next": "16.4.6",
+    "nodemailer": "10.6.2",
     "pg": "8.23.1",
     "radix-ui": "1.8.1",
     "react": "19.3.1",

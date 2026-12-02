@@ -10,6 +10,7 @@ const prodOk = {
   STORAGE_SIGNING_SECRET: "y".repeat(40),
   EMAIL_PROVIDER: "resend",
   EMAIL_PROVIDER_API_KEY: "k",
+  EMAIL_FROM: "FLAMES <no-reply@flames.example>",
   STORAGE_PROVIDER: "r2",
   R2_ACCOUNT_ID: "a",
   R2_ACCESS_KEY_ID: "b",
@@ -65,5 +66,17 @@ describe("production configuration fails closed", () => {
     expect(() =>
       parseEnv({ ...prodOk, FEATURE_GIFS: "true", GIF_PROVIDER: "giphy", GIPHY_API_KEY: "k" }),
     ).not.toThrow();
+  });
+  it("smtp needs host and credentials, and a real sender", () => {
+    const smtp = {
+      ...prodOk,
+      EMAIL_PROVIDER: "smtp",
+      SMTP_HOST: "smtp.example.com",
+      SMTP_USER: "u",
+      SMTP_PASSWORD: "p",
+    };
+    expect(() => parseEnv(smtp)).not.toThrow();
+    expect(() => parseEnv({ ...smtp, SMTP_PASSWORD: "" })).toThrow(/SMTP_HOST/);
+    expect(() => parseEnv({ ...smtp, EMAIL_FROM: "x <a@example.invalid>" })).toThrow(/EMAIL_FROM/);
   });
 });

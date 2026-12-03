@@ -121,10 +121,15 @@ export async function completeVerification(userId: string, verificationId: strin
         session.id,
         userId,
         "FAILED",
-        { liveness: "failed", confidence: round(result.confidence) },
+        { liveness: "failed", confidence: round(result.confidence), feedback: result.feedback },
         [],
       );
-      return { status: "FAILED" as const, reason: "LIVENESS" as const, photos: [] };
+      return {
+        status: "FAILED" as const,
+        reason: "LIVENESS" as const,
+        photos: [],
+        tips: result.feedback,
+      };
     }
 
     const photos = await db.photo.findMany({

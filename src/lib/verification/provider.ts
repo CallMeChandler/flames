@@ -17,6 +17,8 @@ export type LivenessResult = {
   confidence: number | null;
   /** Reference frame bytes, held in memory only for the duration of verification. */
   referenceImage: Buffer | null;
+  /** Provider retry hints for low scores (e.g. LOW_LIGHTING_DETECTED). Codes only, no images. */
+  feedback: string[];
 };
 
 export type FaceComparison = { faceCount: number; similarity: number | null };
@@ -103,6 +105,9 @@ const awsProvider: VerificationProvider = {
       status: (out.Status ?? "FAILED") as LivenessResult["status"],
       confidence: out.Confidence ?? null,
       referenceImage: bytes ? Buffer.from(bytes) : null,
+      feedback: (out.Feedback ?? [])
+        .map((f) => f.Code)
+        .filter((c): c is NonNullable<typeof c> => !!c),
     };
   },
   async compare(reference, photo) {
@@ -141,10 +146,21 @@ const mockProvider: VerificationProvider = {
   async getLivenessResult(sessionId) {
     const s = await db.verificationSession.findUnique({ where: { providerSessionId: sessionId } });
     const sim = (s?.outcome as { mockSimulated?: "pass" | "fail" } | null)?.mockSimulated;
-    if (!sim) return { status: "IN_PROGRESS", confidence: null, referenceImage: null };
+    if (!sim)
+      return { status: "IN_PROGRESS", confidence: null, referenceImage: null, feedback: [] };
     return sim === "pass"
-      ? { status: "SUCCEEDED", confidence: 99, referenceImage: Buffer.from("mock-reference") }
-      : { status: "SUCCEEDED", confidence: 12, referenceImage: Buffer.from("mock-reference") };
+      ? {
+          status: "SUCCEEDED",
+          confidence: 99,
+          referenceImage: Buffer.from("mock-reference"),
+          feedback: [],
+        }
+      : {
+          status: "SUCCEEDED",
+          confidence: 12,
+          referenceImage: Buffer.from("mock-reference"),
+          feedback: ["LOW_LIGHTING_DETECTED"],
+        };
   },
   async compare(_reference, photo) {
     // Deterministic test hooks keyed on the sanitized image width (last digit):

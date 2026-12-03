@@ -51,6 +51,8 @@ Keep secrets separate per environment. Never point a preview deployment at the p
 - [ ] `APP_URL` and `BETTER_AUTH_URL` are the real HTTPS origin.
 - [ ] `ELIGIBILITY_PROVIDER=manual_review` (or an approved process) and `LAUNCH_ELIGIBILITY_APPROVED=false` until the owner signs off.
 - [ ] `pnpm db:deploy` has been run; do **not** run `pnpm db:seed` (it refuses outside demo mode).
+- [ ] `pnpm db:catalog` has been run (onboarding prompts and interests; no people or demo places). Without it the prompts and interests steps are empty.
+- [ ] Real hotspots added in `/admin` → Hotspots (hangouts and date ideas need at least one).
 - [ ] The first admin has been created: they sign in once, then an operator runs `pnpm staff grant <email> ADMIN` with production `DIRECT_URL` (there is no web route for this by design).
 - [ ] Feature flags are reviewed: `ENABLE_CANNABIS_PREFERENCES`, `FEATURE_CHAT_IMAGES`, `FEATURE_GIFS`, `FEATURE_DOUBLE_DATES` and `FEATURE_MISSED_CONNECTIONS` stay **off** until each has its review.
 - [ ] Retention periods (`RETENTION_*`) are set to the agreed schedule.

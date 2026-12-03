@@ -24,6 +24,7 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
+    "db:catalog": "tsx scripts/seed-catalog.ts",
     "db:studio": "prisma studio",
     "staff": "tsx scripts/staff.ts",
     "email:test": "tsx scripts/email-test.ts"

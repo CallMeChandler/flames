@@ -110,7 +110,9 @@ const awsProvider: VerificationProvider = {
         .filter((c): c is NonNullable<typeof c> => !!c),
     };
   },
-  async compare(reference, photo) {
+  async compare(reference, stored) {
+    // Rekognition accepts only JPEG/PNG; stored photos are WebP. Convert in memory only.
+    const photo = await sharp(stored).jpeg({ quality: 90 }).toBuffer();
     const faces = await rekognition().send(
       new DetectFacesCommand({ Image: { Bytes: photo }, Attributes: ["DEFAULT"] }),
     );
@@ -164,13 +166,15 @@ const mockProvider: VerificationProvider = {
   },
   async compare(_reference, photo) {
     // Deterministic test hooks keyed on the sanitized image width (last digit):
-    //   …1 → no face (non-face photo), …2 → two faces (group photo), …3 → different person.
+    //   …1 → no face (non-face photo), …2 → two faces (group photo), …3 → different person,
+    //   …9 → the provider errors (exercises the retryable-failure path).
     // Anything else is treated as a single matching face.
     const { width = 0 } = await sharp(photo).metadata();
     const d = width % 10;
     if (d === 1) return { faceCount: 0, similarity: null };
     if (d === 2) return { faceCount: 2, similarity: null };
     if (d === 3) return { faceCount: 1, similarity: 41 };
+    if (d === 9) throw Object.assign(new Error("simulated"), { name: "MockProviderError" });
     return { faceCount: 1, similarity: 99 };
   },
 };

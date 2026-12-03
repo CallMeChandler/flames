@@ -35,7 +35,7 @@ Sign in with any email. In demo mode no email is sent: the code is captured at *
 | `pnpm test:e2e` | Playwright against `next dev` on :3100 (needs `pnpm db:start` + seeded dev DB). Includes the axe accessibility suite. Set `E2E_BASE_URL=http://localhost:3000` to reuse a running `pnpm dev`; WebKit runs in CI or with `E2E_WEBKIT=1` |
 | `pnpm build` | Production build (does not need production secrets; config is validated at server boot) |
 | `pnpm db:migrate` | Create a new migration in development (`prisma migrate dev`) |
-| `pnpm staff list\|grant <email> ADMIN\|MODERATOR\|revoke <email>` | The only way to create or remove staff (no web route). Uses `DIRECT_URL`/`DATABASE_URL`; audited |
+| `pnpm staff list\|grant <email> ADMIN\|MODERATOR\|revoke <email>\|approve <email>` | The only way to create or remove staff (no web route). `approve` sets age + campus eligibility after the operator's own check (staff can't approve themselves in `/admin`). Uses `DIRECT_URL`/`DATABASE_URL`; audited |
 
 ## Configuration
 

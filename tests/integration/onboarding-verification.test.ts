@@ -167,4 +167,23 @@ describe("Roles", () => {
     await expect(assertStaff(u, "ADMIN")).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(assertStaff(u, "MODERATOR")).resolves.toBeTruthy();
   });
+
+  it("a provider error mid-check is recorded and returns a retryable error, not a crash", async () => {
+    const u = await newUser();
+    await saveDetails(u, details("2002-01-01"));
+    await grantBiometricConsent(u);
+    await upload(u, 649); // mock: provider throws while comparing this photo
+    const s = await startVerification(u);
+    await simulateMockLiveness(u, s.verificationId, "pass");
+    await expect(completeVerification(u, s.verificationId)).rejects.toMatchObject({
+      code: "UNAVAILABLE",
+    });
+    const stored = await db.verificationSession.findUniqueOrThrow({
+      where: { id: s.verificationId },
+    });
+    expect(stored.state).toBe("FAILED");
+    expect(stored.outcome).toMatchObject({ liveness: "error", error: "MockProviderError" });
+    // The person can simply start again.
+    expect((await startVerification(u)).verificationId).not.toBe(s.verificationId);
+  });
 });

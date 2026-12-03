@@ -184,6 +184,20 @@ export async function completeVerification(userId: string, verificationId: strin
       reason: hasVerifiedSolo ? null : ("NO_MATCHING_SOLO_PHOTO" as const),
       photos: outcomes,
     };
+  } catch (err) {
+    if (err instanceof AppError) throw err;
+    // Provider or storage failure mid-check: record it (no biometric data) and let the person
+    // retry, instead of leaving a half-finished session and a generic server error.
+    const name = err instanceof Error ? err.name : "Error";
+    console.error(`[verification] ${session.id} provider error: ${name}`);
+    await db.verificationSession.update({
+      where: { id: session.id },
+      data: { state: "FAILED", outcome: { liveness: "error", error: name } },
+    });
+    throw new AppError(
+      "UNAVAILABLE",
+      "We couldn't finish checking your photos just now. Please try again in a minute.",
+    );
   } finally {
     // Drop the reference frame; nothing biometric is persisted.
     reference?.fill(0);

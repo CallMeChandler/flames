@@ -24,6 +24,19 @@ type Result = {
   status: "PASSED" | "FAILED" | "REVIEW_REQUIRED";
   reason: string | null;
   photos: { photoId: string; outcome: string }[];
+  tips?: string[];
+};
+
+/** Plain-language versions of the provider's retry hints. */
+const TIPS: Record<string, string> = {
+  LOW_LIGHTING_DETECTED: "Find brighter, even light — face a window or a lamp.",
+  HIGH_LIGHTING_DETECTED:
+    "Too much light behind or on you — avoid direct sun and bright backlight.",
+  FACE_NOT_VISIBLE: "Keep your whole face inside the oval the entire time.",
+  FACE_NOT_ALIGNED: "Hold the phone at eye level and look straight at the screen.",
+  FACE_OBSTRUCTION_DETECTED: "Remove anything covering your face: mask, sunglasses, hands or hair.",
+  EYES_CLOSED_DETECTED: "Keep your eyes open and look at the screen.",
+  LOW_VIDEO_QUALITY_DETECTED: "Wipe the camera lens and try on a stronger connection.",
 };
 
 const AwsLiveness = dynamic(() => import("./aws-liveness").then((m) => m.AwsLiveness), {
@@ -142,9 +155,19 @@ export function VerifyFlow({ onPassed }: { onPassed?: () => void }) {
             <p className="font-semibold">That didn&apos;t work.</p>
             <p className="text-ink-2 mt-1 text-sm">
               {result.reason === "LIVENESS" || !result.photos.length
-                ? "The live check didn't pass. Find even lighting, remove sunglasses and try again."
+                ? "The live check didn't pass. This is usually lighting or framing, not you."
                 : "Your live check passed, but none of your photos matched it. Add a clear, recent solo photo and try again."}
             </p>
+            {result.reason === "LIVENESS" ? (
+              <ul className="text-ink-2 mt-3 list-disc space-y-1 pl-5 text-sm">
+                {(result.tips?.length ? result.tips : ["LOW_LIGHTING_DETECTED", "FACE_NOT_VISIBLE"])
+                  .map((c) => TIPS[c])
+                  .filter(Boolean)
+                  .map((t) => (
+                    <li key={t}>{t}</li>
+                  ))}
+              </ul>
+            ) : null}
           </Card>
         )}
         {result.status !== "PASSED" ? (

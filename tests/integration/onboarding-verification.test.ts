@@ -129,7 +129,14 @@ describe("Photo pipeline & verification", () => {
     const group = await upload(u, 642); // mock: two faces
     let s = await startVerification(u);
     await simulateMockLiveness(u, s.verificationId, "fail");
-    expect((await completeVerification(u, s.verificationId)).status).toBe("FAILED");
+    const failed = await completeVerification(u, s.verificationId);
+    expect(failed.status).toBe("FAILED");
+    // Retry hints come back to the person and are stored as codes only (no images).
+    expect((failed as { tips?: string[] }).tips).toEqual(["LOW_LIGHTING_DETECTED"]);
+    const stored = await db.verificationSession.findFirstOrThrow({
+      where: { userId: u, state: "FAILED" },
+    });
+    expect(stored.outcome).toMatchObject({ feedback: ["LOW_LIGHTING_DETECTED"] });
     s = await startVerification(u);
     await simulateMockLiveness(u, s.verificationId, "pass");
     const r = await completeVerification(u, s.verificationId);

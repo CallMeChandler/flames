@@ -353,13 +353,22 @@ export function Modes({ own, onDone, back }: StepProps & { own: OwnProfile }) {
 // ───────────── Photos & verification ─────────────
 export function Photos({ onDone, back }: StepProps) {
   const { data } = usePhotos();
-  const count = data?.items.length ?? 0;
+  // Photos waiting for a person's review don't count until they're approved.
+  const inReview = data?.items.filter((p) => p.verificationState === "REVIEW_REQUIRED").length ?? 0;
+  const count = (data?.items.length ?? 0) - inReview;
   return (
     <div>
       <p className="text-ink-2 mb-5">
         Show who you are. Use recent photos where your face is clear in at least one.
       </p>
       <PhotoManager />
+      {inReview > 0 && count < PHOTO_MIN ? (
+        <p role="status" className="text-ink-2 mt-3 text-sm">
+          {inReview === 1 ? "1 photo is" : `${inReview} photos are`} waiting for a person to review
+          (no single clear face was found), so {inReview === 1 ? "it doesn't" : "they don't"} count
+          yet. Add another clear photo of you to keep going.
+        </p>
+      ) : null}
       <Nav back={back}>
         <Button size="lg" block disabled={count < PHOTO_MIN} onClick={onDone}>
           {count < PHOTO_MIN ? `Add ${PHOTO_MIN - count} more` : "Continue"}
@@ -374,21 +383,48 @@ export function Verify({ onDone, back }: StepProps) {
     queryKey: ["me"],
     queryFn: () => api<{ eligibility: { photo: string } | null }>("/api/me"),
   });
+  const photos = usePhotos();
+  const items = photos.data?.items ?? [];
   const passed = me.data?.eligibility?.photo === "PASSED";
+  // Photos added after an earlier check still need their own live check.
+  const pending = items.filter((p) => p.verificationState === "PENDING").length;
+  const approved = items.filter((p) => p.status === "APPROVED").length;
+  const done = passed && pending === 0 && approved >= PHOTO_MIN;
+  const loading = me.isLoading || photos.isLoading;
   return (
     <div>
       <p className="text-ink-2 mb-5">
-        Every profile on FLAMES is photo verified. It takes about ten seconds.
+        {passed && pending > 0
+          ? `You added ${pending === 1 ? "a new photo" : `${pending} new photos`} since your last check. A quick live check confirms ${pending === 1 ? "it's" : "they're"} you.`
+          : "Every profile on FLAMES is photo verified. It takes about ten seconds."}
       </p>
-      {passed ? (
+      {loading ? null : passed && pending === 0 ? (
         <Card>
           <p className="display text-2xl font-semibold">You&apos;re Photo Verified.</p>
+          {approved < PHOTO_MIN ? (
+            <div className="mt-2 space-y-3">
+              <p className="text-ink-2 text-sm">
+                {approved} of your photos {approved === 1 ? "is" : "are"} approved, and your
+                profile needs {PHOTO_MIN}. Photos that didn&apos;t match, or that are waiting for a
+                person to review, don&apos;t count. Add another clear photo of you, then verify it
+                here.
+              </p>
+              <Button variant="secondary" block onClick={back}>
+                Add photos
+              </Button>
+            </div>
+          ) : null}
         </Card>
       ) : (
-        <VerifyFlow onPassed={() => me.refetch()} />
+        <VerifyFlow
+          onPassed={() => {
+            void me.refetch();
+            void photos.refetch();
+          }}
+        />
       )}
       <Nav back={back}>
-        <Button size="lg" block disabled={!passed} onClick={onDone}>
+        <Button size="lg" block disabled={!done} onClick={onDone}>
           Continue
         </Button>
       </Nav>

@@ -89,3 +89,59 @@ test("new member completes onboarding with mock verification and reaches discove
   await expect(page.getByRole("heading", { name: "Spark" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Primary" })).toBeVisible();
 });
+
+test("a photo added after verifying gets its own check before onboarding continues", async ({
+  page,
+}) => {
+  await signIn(page, `e2e-reverify-${Date.now()}@example.test`);
+  await page.getByLabel("First name").fill("Retry");
+  await page.getByLabel("Date of birth").fill("2002-02-02");
+  await page.getByLabel("Gender").selectOption("MAN");
+  await page.getByLabel("I'm 18 or older.").check();
+  await page.getByLabel("I agree to the community guidelines.").check();
+  await page.getByLabel("I've read the privacy notice.").check();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("checkbox", { name: /Circle/ }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+
+  // Mock provider hook: a width ending in 1 finds no face, so that photo goes to human review.
+  const photo = async (width: number, c: string, name: string) => ({
+    name,
+    mimeType: "image/png",
+    buffer: await sharp({ create: { width, height: 750, channels: 3, background: c } })
+      .png()
+      .toBuffer(),
+  });
+  await expect(page.getByRole("heading", { name: "Add your photos" })).toBeVisible();
+  await page
+    .getByLabel("Choose photos")
+    .setInputFiles([
+      await photo(600, "#FF416C", "a.png"),
+      await photo(600, "#A78BFA", "b.png"),
+      await photo(601, "#FFAD66", "c.png"),
+    ]);
+  await expect(page.getByText("3/6 photos")).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: "Continue" }).click();
+
+  await page.getByRole("button", { name: "I agree — start check" }).click();
+  await page.getByRole("button", { name: "Simulate pass" }).click();
+  // Verified, but only two photos count: Continue stays off and points back to photos.
+  await expect(page.getByText("2 of your photos are approved")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Continue" })).toBeDisabled();
+  await page.getByRole("button", { name: "Add photos" }).first().click();
+
+  await expect(page.getByText(/waiting for a person to review/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add 1 more" })).toBeDisabled();
+  await page.getByLabel("Choose photos").setInputFiles([await photo(600, "#34D399", "d.png")]);
+  await expect(page.getByText("4/6 photos")).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: "Continue" }).click();
+
+  // The new photo needs its own live check, even though the account is already verified.
+  await expect(page.getByText(/You added a new photo since your last check/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Continue" })).toBeDisabled();
+  await page.getByRole("button", { name: "I agree — start check" }).click();
+  await page.getByRole("button", { name: "Simulate pass" }).click();
+  await expect(page.getByText("You're Photo Verified.").first()).toBeVisible();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("heading", { name: "Three prompts" })).toBeVisible();
+});

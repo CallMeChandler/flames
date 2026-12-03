@@ -137,5 +137,5 @@ pnpm db:deploy && pnpm db:seed
 pnpm dev                               # http://localhost:3000, OTP codes at /dev/mailbox
 pnpm lint && pnpm typecheck && pnpm test:all && pnpm build
 pnpm test:e2e                          # needs db:start + seed; E2E_BASE_URL=http://localhost:3000 to reuse a running dev server
-pnpm staff list | grant <email> ADMIN|MODERATOR | revoke <email>
+pnpm staff list | grant <email> ADMIN|MODERATOR | revoke <email> | approve <email>
 ```

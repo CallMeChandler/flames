@@ -53,7 +53,7 @@ Keep secrets separate per environment. Never point a preview deployment at the p
 - [ ] `pnpm db:deploy` has been run; do **not** run `pnpm db:seed` (it refuses outside demo mode).
 - [ ] `pnpm db:catalog` has been run (onboarding prompts and interests; no people or demo places). Without it the prompts and interests steps are empty.
 - [ ] Real hotspots added in `/admin` → Hotspots (hangouts and date ideas need at least one).
-- [ ] The first admin has been created: they sign in once, then an operator runs `pnpm staff grant <email> ADMIN` with production `DIRECT_URL` (there is no web route for this by design).
+- [ ] The first admin has been created: they sign in once, then an operator runs `pnpm staff grant <email> ADMIN` with production `DIRECT_URL` (there is no web route for this by design). Staff can't approve their own eligibility in `/admin`, so after personally confirming the first admin is 18+ and a current student, the operator runs `pnpm staff approve <email>`.
 - [ ] Feature flags are reviewed: `ENABLE_CANNABIS_PREFERENCES`, `FEATURE_CHAT_IMAGES`, `FEATURE_GIFS`, `FEATURE_DOUBLE_DATES` and `FEATURE_MISSED_CONNECTIONS` stay **off** until each has its review.
 - [ ] Retention periods (`RETENTION_*`) are set to the agreed schedule.
 - [ ] CSP checked in the browser console on real devices (AWS liveness, R2 and Ably endpoints).

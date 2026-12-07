@@ -9,7 +9,15 @@ import { Field, Textarea } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
 
 /** Shown when a signed-in member can't use community features. Never a dead end. */
-export function Gate({ reason, message }: { reason: string; message: string }) {
+export function Gate({
+  reason,
+  message,
+  isStaff = false,
+}: {
+  reason: string;
+  message: string;
+  isStaff?: boolean;
+}) {
   const router = useRouter();
   const toast = useToast();
   const [appeal, setAppeal] = useState("");
@@ -48,6 +56,14 @@ export function Gate({ reason, message }: { reason: string; message: string }) {
       <Mark size={48} />
       <h1 className="display mt-6 text-4xl font-semibold">{title}</h1>
       <p className="text-ink-2 mt-3 text-lg">{message}</p>
+      {isStaff && reason === "LAUNCH_GATE_CLOSED" ? (
+        <p className="bg-surface-2 text-ink-2 ring-line mt-5 rounded-2xl p-4 text-sm ring-1">
+          <span className="text-ink font-semibold">Staff note:</span> the launch gate is closed on
+          this deployment. Once the owner has signed off the eligibility process, set{" "}
+          <code className="font-mono">LAUNCH_ELIGIBILITY_APPROVED=true</code> in the hosting
+          environment and redeploy. The admin console still works meanwhile.
+        </p>
+      ) : null}
       <div className="mt-8 space-y-3">
         {reason === "ACCOUNT_PAUSED" ? (
           <Button size="lg" block loading={busy} onClick={() => act("resume")}>
@@ -81,6 +97,11 @@ export function Gate({ reason, message }: { reason: string; message: string }) {
               Send appeal
             </Button>
           </form>
+        ) : null}
+        {isStaff ? (
+          <Button size="lg" block onClick={() => router.push("/admin")}>
+            Open admin console
+          </Button>
         ) : null}
         <Button variant="secondary" block onClick={() => router.push("/settings")}>
           Settings & account

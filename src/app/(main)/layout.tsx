@@ -16,7 +16,13 @@ export default async function MainLayout({ children }: { children: React.ReactNo
   const s = await loadActorState(user.userId);
   if (!s.profile || !s.profile.onboardingCompletedAt) redirect("/onboarding");
   if (!s.access.ok)
-    return <Gate reason={s.access.reason} message={ACCESS_MESSAGES[s.access.reason]} />;
+    return (
+      <Gate
+        reason={s.access.reason}
+        message={ACCESS_MESSAGES[s.access.reason]}
+        isStaff={!!s.staffRole}
+      />
+    );
   return (
     <AppShell
       modes={s.modes.filter((m) => m.enabled).map((m) => m.mode)}

@@ -404,10 +404,9 @@ export function Verify({ onDone, back }: StepProps) {
           {approved < PHOTO_MIN ? (
             <div className="mt-2 space-y-3">
               <p className="text-ink-2 text-sm">
-                {approved} of your photos {approved === 1 ? "is" : "are"} approved, and your
-                profile needs {PHOTO_MIN}. Photos that didn&apos;t match, or that are waiting for a
-                person to review, don&apos;t count. Add another clear photo of you, then verify it
-                here.
+                {approved} of your photos {approved === 1 ? "is" : "are"} approved, and your profile
+                needs {PHOTO_MIN}. Photos that didn&apos;t match, or that are waiting for a person
+                to review, don&apos;t count. Add another clear photo of you, then verify it here.
               </p>
               <Button variant="secondary" block onClick={back}>
                 Add photos

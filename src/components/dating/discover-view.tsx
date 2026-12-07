@@ -1,8 +1,19 @@
 "use client";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AnimatePresence, motion } from "motion/react";
+import {
+  AnimatePresence,
+  motion,
+  useMotionValue,
+  useMotionValueEvent,
+  useReducedMotion,
+  useTransform,
+  type MotionValue,
+} from "motion/react";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Aura } from "@/components/motion/aura";
+import { Mark } from "@/components/brand/mark";
+import { cn } from "@/components/ui/cn";
 import { api } from "@/lib/client/api";
 import { Segmented } from "@/components/ui/segmented";
 import { Button, IconButton } from "@/components/ui/button";
@@ -103,19 +114,25 @@ function DailySpark() {
     queryFn: () => api<{ profile: ProfileCard | null }>("/api/daily-spark"),
   });
   const [open, setOpen] = useState(false);
+  const reduce = useReducedMotion();
   const p = q.data?.profile;
   if (!p) return null;
   return (
     <div className="px-5 pb-4">
-      <button
+      <motion.button
         onClick={() => setOpen(true)}
-        className="bg-ink text-bg shadow-soft flex w-full items-center gap-4 rounded-[22px] p-3 pr-5 text-left"
+        initial={reduce ? false : { opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        whileTap={{ scale: 0.98 }}
+        className="bg-ink text-bg shadow-lift relative flex w-full items-center gap-4 overflow-hidden rounded-[24px] p-3 pr-5 text-left"
       >
-        {}
-        {p.photos[0] ? (
-          <img src={p.photos[0].url} alt="" className="size-14 rounded-2xl object-cover" />
-        ) : null}
-        <span className="min-w-0 flex-1">
+        <Aura seed={p.userId} intensity={0.45} />
+        <span className="pulse-ring relative size-14 shrink-0 rounded-2xl">
+          {p.photos[0] ? (
+            <img src={p.photos[0].url} alt="" className="size-14 rounded-2xl object-cover" />
+          ) : null}
+        </span>
+        <span className="relative min-w-0 flex-1">
           <span className="text-peach block text-xs font-semibold tracking-[0.14em] uppercase dark:text-[#95480a]">
             Today&apos;s Daily Spark
           </span>
@@ -123,8 +140,15 @@ function DailySpark() {
             {p.displayName}, {p.age}
           </span>
         </span>
-        <span aria-hidden>→</span>
-      </button>
+        <motion.span
+          aria-hidden
+          className="relative"
+          animate={reduce ? undefined : { x: [0, 4, 0] }}
+          transition={{ repeat: Infinity, duration: 1.8, ease: "easeInOut" }}
+        >
+          →
+        </motion.span>
+      </motion.button>
       <Sheet
         open={open}
         onOpenChange={setOpen}
@@ -137,12 +161,17 @@ function DailySpark() {
   );
 }
 
+const SWIPE = 110;
+
 function Stack({ mode }: { mode: "SPARK" | "CIRCLE" }) {
   const toast = useToast();
   const qc = useQueryClient();
   const [done, setDone] = useState<Set<string>>(new Set());
   const [target, setTarget] = useState<{ p: ProfileCard; t: LikeTarget } | null>(null);
   const [requestFor, setRequestFor] = useState<ProfileCard | null>(null);
+  const [exitDir, setExitDir] = useState<1 | -1>(-1);
+  const [photoAt, setPhotoAt] = useState<{ id: string; i: number } | null>(null);
+  const drag = useMotionValue(0);
   const q = useInfiniteQuery({
     queryKey: ["discover", mode],
     queryFn: ({ pageParam }) =>
@@ -157,19 +186,49 @@ function Stack({ mode }: { mode: "SPARK" | "CIRCLE" }) {
     [q.data, done],
   );
   const current = queue[0];
+  const next = queue[1];
+  // Photo position belongs to the person on top; a new card starts at their first photo.
+  const photo = photoAt && photoAt.id === current?.userId ? photoAt.i : 0;
+  const setPhoto = (i: number) => current && setPhotoAt({ id: current.userId, i });
   useEffect(() => {
     if (queue.length <= 2 && q.hasNextPage && !q.isFetchingNextPage) q.fetchNextPage();
   }, [queue.length, q]);
   useEffect(() => {
+    drag.set(0);
     window.scrollTo({ top: 0, behavior: "smooth" });
-  }, [current?.userId]);
-  const advance = (id: string) => setDone((s) => new Set(s).add(id));
+  }, [current?.userId, drag]);
+  const advance = (id: string, dir: 1 | -1 = -1) => {
+    setExitDir(dir);
+    setDone((s) => new Set(s).add(id));
+  };
 
   async function pass(id: string) {
-    advance(id);
+    advance(id, -1);
     api("/api/passes", { body: { targetId: id, mode } }).catch(() =>
       toast("Couldn't save that — it may show again.", "error"),
     );
+  }
+
+  async function quickLike(p: ProfileCard, t: LikeTarget) {
+    try {
+      const r = await api<{ status: string }>("/api/likes", {
+        body: {
+          recipientId: p.userId,
+          ...(t.kind === "photo" ? { targetPhotoId: t.id } : { targetPromptAnswerId: t.id }),
+        },
+      });
+      setTimeout(() => advance(p.userId, 1), 420);
+      if (r.status === "matched") qc.invalidateQueries({ queryKey: ["reveals"] });
+      else toast(`Spark sent to ${p.displayName}`, "success");
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Couldn't send", "error");
+    }
+  }
+
+  function swipeRight(p: ProfileCard) {
+    if (mode === "CIRCLE") return setRequestFor(p);
+    const ph = p.photos[Math.min(photo, p.photos.length - 1)];
+    if (ph) setTarget({ p, t: { kind: "photo", id: ph.id, url: ph.url } });
   }
 
   if (q.isLoading) return <DiscoverSkeleton />;
@@ -199,38 +258,50 @@ function Stack({ mode }: { mode: "SPARK" | "CIRCLE" }) {
 
   return (
     <div className="px-3">
-      <AnimatePresence mode="popLayout" initial={false}>
-        <motion.div
-          key={current.userId}
-          initial={{ opacity: 0, y: 24, scale: 0.98 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, x: -60, rotate: -2 }}
-          transition={{ type: "spring", stiffness: 300, damping: 32 }}
-        >
-          <ProfileView
-            p={current}
+      <div className="relative">
+        {next ? <Peek p={next} drag={drag} /> : null}
+        <AnimatePresence mode="popLayout" initial={false} custom={exitDir}>
+          <DeckCard
+            key={current.userId}
+            drag={drag}
             tone={mode === "SPARK" ? "spark" : "circle"}
-            onLike={mode === "SPARK" ? (t) => setTarget({ p: current, t }) : undefined}
-            menu={
-              <ProfileMenu
-                userId={current.userId}
-                name={current.displayName}
-                mode={mode}
-                onRemoved={() => advance(current.userId)}
-              />
-            }
-          />
+            onPass={() => pass(current.userId)}
+            onRight={() => swipeRight(current)}
+          >
+            <ProfileView
+              p={current}
+              hero="deck"
+              tone={mode === "SPARK" ? "spark" : "circle"}
+              photoIndex={photo}
+              onPhotoIndex={setPhoto}
+              onLike={mode === "SPARK" ? (t) => setTarget({ p: current, t }) : undefined}
+              onQuickLike={mode === "SPARK" ? (t) => quickLike(current, t) : undefined}
+              menu={
+                <ProfileMenu
+                  userId={current.userId}
+                  name={current.displayName}
+                  mode={mode}
+                  onRemoved={() => advance(current.userId)}
+                />
+              }
+            />
+          </DeckCard>
+        </AnimatePresence>
+      </div>
+      <div className="pointer-events-none sticky bottom-[calc(96px+env(safe-area-inset-bottom))] z-30 mt-4 flex items-center justify-between px-2">
+        <motion.div whileTap={{ scale: 0.88, rotate: -12 }} className="pointer-events-auto">
+          <IconButton
+            label={`Pass on ${current.displayName}`}
+            tone="raised"
+            className="size-16 text-2xl"
+            onClick={() => pass(current.userId)}
+          >
+            ✕
+          </IconButton>
         </motion.div>
-      </AnimatePresence>
-      <div className="pointer-events-none sticky bottom-[calc(96px+env(safe-area-inset-bottom))] z-30 mt-4 flex justify-between px-2">
-        <IconButton
-          label={`Pass on ${current.displayName}`}
-          tone="raised"
-          className="pointer-events-auto size-16 text-2xl"
-          onClick={() => pass(current.userId)}
-        >
-          ✕
-        </IconButton>
+        <p className="text-ink-3 bg-bg/70 hidden rounded-full px-3 py-1 text-xs backdrop-blur sm:block">
+          Drag the card · ← pass · → {mode === "SPARK" ? "like" : "add friend"}
+        </p>
         {mode === "CIRCLE" ? (
           <Button
             variant="circle"
@@ -240,15 +311,136 @@ function Stack({ mode }: { mode: "SPARK" | "CIRCLE" }) {
           >
             Add friend
           </Button>
-        ) : null}
+        ) : (
+          <span className="size-16" aria-hidden />
+        )}
       </div>
-      <LikeComposer target={target} onClose={() => setTarget(null)} onSent={(id) => advance(id)} />
+      <LikeComposer
+        target={target}
+        onClose={() => setTarget(null)}
+        onSent={(id) => advance(id, 1)}
+      />
       <FriendComposer
         person={requestFor}
         onClose={() => setRequestFor(null)}
-        onSent={(id) => advance(id)}
+        onSent={(id) => advance(id, 1)}
       />
     </div>
+  );
+}
+
+/**
+ * The draggable top card. Flick left to pass, right to like (Spark) or add (Circle). The card
+ * tilts with the drag and the edge glows to show what letting go will do. Buttons do the same.
+ */
+function DeckCard({
+  children,
+  drag,
+  tone,
+  onPass,
+  onRight,
+}: {
+  children: ReactNode;
+  drag: MotionValue<number>;
+  tone: "spark" | "circle";
+  onPass: () => void;
+  onRight: () => void;
+}) {
+  const reduce = useReducedMotion();
+  const x = useMotionValue(0);
+  const rotate = useTransform(x, [-320, 320], [-9, 9]);
+  const passGlow = useTransform(x, [-SWIPE, -24], [1, 0]);
+  const likeGlow = useTransform(x, [24, SWIPE], [0, 1]);
+  const markSpin = useTransform(x, [0, SWIPE], [-90, 0]);
+  const dragged = useRef(false);
+  useMotionValueEvent(x, "change", (v) => drag.set(v));
+  return (
+    <motion.div
+      custom={1}
+      variants={{
+        exit: (dir: 1 | -1) =>
+          reduce
+            ? { opacity: 0, transition: { duration: 0.15 } }
+            : {
+                x: dir * 520,
+                rotate: dir * 22,
+                opacity: 0,
+                transition: { duration: 0.42, ease: [0.4, 0, 0.6, 1] },
+              },
+      }}
+      initial={reduce ? { opacity: 0 } : { opacity: 0, y: 26, scale: 0.96 }}
+      animate={{
+        opacity: 1,
+        y: 0,
+        scale: 1,
+        transition: { type: "spring", stiffness: 300, damping: 30 },
+      }}
+      exit="exit"
+      style={{ x, rotate, touchAction: "pan-y" }}
+      drag={reduce ? false : "x"}
+      dragDirectionLock
+      dragSnapToOrigin
+      dragElastic={0.9}
+      onDragStart={() => {
+        dragged.current = true;
+      }}
+      onDragEnd={(_, info) => {
+        setTimeout(() => (dragged.current = false), 0);
+        const power = info.offset.x + info.velocity.x * 0.18;
+        if (power < -SWIPE) onPass();
+        else if (power > SWIPE) onRight();
+      }}
+      onClickCapture={(e) => {
+        if (dragged.current) {
+          e.stopPropagation();
+          e.preventDefault();
+        }
+      }}
+      className="relative z-10 origin-[50%_90%] will-change-transform"
+    >
+      {children}
+      {/* drag feedback, over the photo */}
+      <motion.div
+        aria-hidden
+        style={{ opacity: passGlow }}
+        className="pointer-events-none absolute inset-x-0 top-0 z-20 aspect-[4/5] rounded-[30px] bg-[linear-gradient(90deg,rgba(21,17,22,.55),transparent_60%)]"
+      >
+        <span className="display absolute top-10 left-6 -rotate-6 rounded-2xl border-2 border-white/90 px-4 py-1.5 text-2xl font-semibold text-white">
+          Not now
+        </span>
+      </motion.div>
+      <motion.div
+        aria-hidden
+        style={{ opacity: likeGlow }}
+        className={cn(
+          "pointer-events-none absolute inset-x-0 top-0 z-20 aspect-[4/5] rounded-[30px]",
+          tone === "spark"
+            ? "bg-[linear-gradient(270deg,rgba(255,65,108,.55),transparent_60%)]"
+            : "bg-[linear-gradient(270deg,rgba(167,139,250,.6),transparent_60%)]",
+        )}
+      >
+        <motion.span className="absolute top-8 right-6 block" style={{ rotate: markSpin }}>
+          <Mark size={64} variant="inverse" title="" />
+        </motion.span>
+      </motion.div>
+    </motion.div>
+  );
+}
+
+/** The next person's photo waiting behind the top card; it grows as you drag. */
+function Peek({ p, drag }: { p: ProfileCard; drag: MotionValue<number> }) {
+  const scale = useTransform(drag, (v) => 0.92 + Math.min(Math.abs(v) / 260, 1) * 0.08);
+  const y = useTransform(drag, (v) => 18 - Math.min(Math.abs(v) / 260, 1) * 18);
+  const opacity = useTransform(drag, (v) => 0.55 + Math.min(Math.abs(v) / 260, 1) * 0.45);
+  const photo = p.photos[0];
+  return (
+    <motion.div
+      aria-hidden
+      style={{ scale, y, opacity }}
+      className="bg-surface-2 shadow-soft absolute inset-x-0 top-0 aspect-[4/5] overflow-hidden rounded-[30px]"
+    >
+      {photo ? <img src={photo.url} alt="" className="size-full object-cover" /> : null}
+    </motion.div>
   );
 }
 

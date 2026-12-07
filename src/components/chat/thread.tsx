@@ -392,7 +392,15 @@ export function ChatThread({ id }: { id: string }) {
             const prev = all[i - 1];
             const showName = group && !m.mine && prev?.senderId !== m.senderId;
             return (
-              <li key={m.id} className={cn("flex flex-col", m.mine ? "items-end" : "items-start")}>
+              <motion.li
+                key={m.id}
+                // Incoming messages spring in from their side; your own sent message already
+                // animated in as a pending bubble, so it doesn't pop twice.
+                initial={m.mine ? false : { opacity: 0, x: -14, scale: 0.96 }}
+                animate={{ opacity: 1, x: 0, scale: 1 }}
+                transition={{ type: "spring", stiffness: 420, damping: 30 }}
+                className={cn("flex flex-col", m.mine ? "items-end" : "items-start")}
+              >
                 {showName ? (
                   <span className="text-ink-3 mt-2 mb-0.5 ml-3 text-xs font-medium">
                     {names.get(m.senderId ?? "") ?? "Former member"}
@@ -427,11 +435,17 @@ export function ChatThread({ id }: { id: string }) {
                     </motion.div>
                   ) : null}
                 </AnimatePresence>
-              </li>
+              </motion.li>
             );
           })}
           {visiblePending.map((p) => (
-            <li key={p.clientMessageId} className="flex flex-col items-end">
+            <motion.li
+              key={p.clientMessageId}
+              initial={{ opacity: 0, x: 14, y: 8, scale: 0.94 }}
+              animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
+              transition={{ type: "spring", stiffness: 480, damping: 30 }}
+              className="flex flex-col items-end"
+            >
               <div
                 className={cn(
                   "bg-coral-fill text-on-accent max-w-[80%] rounded-[20px] rounded-br-md px-4 py-2.5 text-[15px]",
@@ -450,7 +464,7 @@ export function ChatThread({ id }: { id: string }) {
               ) : (
                 <span className="text-ink-3 mt-0.5 text-[11px]">Sending…</span>
               )}
-            </li>
+            </motion.li>
           ))}
         </ul>
         {seen ? <p className="text-ink-3 mt-1 text-right text-[11px]">Seen</p> : null}

@@ -5,6 +5,11 @@
  *   pnpm staff list
  *   pnpm staff grant <email> MODERATOR|ADMIN
  *   pnpm staff revoke <email>
+ *   pnpm staff approve <email>       # approve age + campus eligibility (operator's own check)
+ *
+ * `approve` exists for bootstrapping: staff can't approve their own eligibility in /admin, so the
+ * first admin (or anyone the operator has personally checked) is approved here instead. Use it
+ * only after you have actually confirmed the person is 18+ and a current student.
  *
  * Run it where you run migrations, with DATABASE_URL (or DIRECT_URL) pointing at the target
  * database. The person must have signed in at least once so their account exists. Every change
@@ -20,7 +25,7 @@ type Role = (typeof ROLES)[number];
 function usage(msg?: string): never {
   if (msg) console.error(`Error: ${msg}\n`);
   console.error(
-    "Usage:\n  pnpm staff list\n  pnpm staff grant <email> MODERATOR|ADMIN\n  pnpm staff revoke <email>",
+    "Usage:\n  pnpm staff list\n  pnpm staff grant <email> MODERATOR|ADMIN\n  pnpm staff revoke <email>\n  pnpm staff approve <email>",
   );
   process.exit(1);
 }
@@ -45,7 +50,7 @@ async function main() {
       return;
     }
 
-    if (cmd !== "grant" && cmd !== "revoke") usage();
+    if (cmd !== "grant" && cmd !== "revoke" && cmd !== "approve") usage();
     if (!email) usage("email is required");
     const user = await db.user.findUnique({ where: { email: email.trim().toLowerCase() } });
     if (!user) usage(`no account for ${email}. They need to sign in once first.`);
@@ -71,6 +76,33 @@ async function main() {
         });
       });
       console.info(`Granted ${role} to ${user.email}.`);
+      return;
+    }
+
+    if (cmd === "approve") {
+      await db.$transaction(async (tx) => {
+        const prev = await tx.eligibility.findUnique({ where: { userId: user.id } });
+        if (!prev) usage(`${email} hasn't started onboarding yet`);
+        await tx.eligibility.update({
+          where: { userId: user.id },
+          data: {
+            ageStatus: "APPROVED",
+            ageMethod: "MANUAL_REVIEW",
+            campusStatus: "APPROVED",
+            campusMethod: "MANUAL_REVIEW",
+          },
+        });
+        await tx.auditLog.create({
+          data: {
+            actorId: null,
+            action: "eligibility.approved",
+            targetType: "user",
+            targetId: user.id,
+            metadata: { via: "cli", previous: { age: prev.ageStatus, campus: prev.campusStatus } },
+          },
+        });
+      });
+      console.info(`Approved age and campus eligibility for ${user.email}.`);
       return;
     }
 

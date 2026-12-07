@@ -53,11 +53,23 @@ Keep secrets separate per environment. Never point a preview deployment at the p
 - [ ] `pnpm db:deploy` has been run; do **not** run `pnpm db:seed` (it refuses outside demo mode).
 - [ ] `pnpm db:catalog` has been run (onboarding prompts and interests; no people or demo places). Without it the prompts and interests steps are empty.
 - [ ] Real hotspots added in `/admin` → Hotspots (hangouts and date ideas need at least one).
-- [ ] The first admin has been created: they sign in once, then an operator runs `pnpm staff grant <email> ADMIN` with production `DIRECT_URL` (there is no web route for this by design).
+- [ ] The first admin has been created: they sign in once, then an operator runs `pnpm staff grant <email> ADMIN` with production `DIRECT_URL` (there is no web route for this by design). Staff can't approve their own eligibility in `/admin`, so after personally confirming the first admin is 18+ and a current student, the operator runs `pnpm staff approve <email>`.
 - [ ] Feature flags are reviewed: `ENABLE_CANNABIS_PREFERENCES`, `FEATURE_CHAT_IMAGES`, `FEATURE_GIFS`, `FEATURE_DOUBLE_DATES` and `FEATURE_MISSED_CONNECTIONS` stay **off** until each has its review.
 - [ ] Retention periods (`RETENTION_*`) are set to the agreed schedule.
 - [ ] CSP checked in the browser console on real devices (AWS liveness, R2 and Ably endpoints).
 - [ ] Real-device tests recorded in `docs/BUILD_STATUS.md` (iOS Safari, Android Chrome, installed PWA).
+
+## Staff test personas (staging only)
+
+For testing likes, matches and chat on a staging site with no other members. Order matters: the deployed code must already contain the staff-only rule before personas exist in the database.
+
+1. Deploy a build that includes `src/lib/services/personas.ts`.
+2. Set `STAFF_TEST_PERSONAS=true` for that environment and redeploy.
+3. Put the face images in `.local/personas/<slug>.jpg` (one per persona in `prisma/fixtures/personas.ts`; not in git).
+4. `ENV_FILE=.env.staging pnpm personas seed` (the local env file must also say `STAFF_TEST_PERSONAS=true`).
+5. Staff then see personas in Discover, and admins drive them from `/admin` → Test personas.
+
+Before real students join: `pnpm personas remove` and set `STAFF_TEST_PERSONAS=false`. Never enable it in production.
 
 ## 5. Releasing changes
 

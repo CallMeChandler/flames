@@ -36,7 +36,8 @@ Sign in with any email. In demo mode no email is sent: the code is captured at *
 | `pnpm build` | Production build (does not need production secrets; config is validated at server boot) |
 | `pnpm db:catalog` | Loads the onboarding prompts and interests into any environment (`ENV_FILE=.env.staging pnpm db:catalog`). Contains no people or demo places |
 | `pnpm db:migrate` | Create a new migration in development (`prisma migrate dev`) |
-| `pnpm staff list\|grant <email> ADMIN\|MODERATOR\|revoke <email>` | The only way to create or remove staff (no web route). Uses `DIRECT_URL`/`DATABASE_URL`; audited |
+| `pnpm staff list\|grant <email> ADMIN\|MODERATOR\|revoke <email>\|approve <email>` | The only way to create or remove staff (no web route). `approve` sets age + campus eligibility after the operator's own check (staff can't approve themselves in `/admin`). Uses `DIRECT_URL`/`DATABASE_URL`; audited |
+| `pnpm personas seed\|remove` | Staff test personas: 14 synthetic DEMO profiles (AI-generated faces of people who don't exist, from git-ignored `.local/personas/`). Only staff can see them; admins act as them from `/admin` → Test personas. Refuses unless `STAFF_TEST_PERSONAS=true` (or `DEMO_MODE`). `ENV_FILE=` picks the environment |
 
 ## Configuration
 

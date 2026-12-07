@@ -122,12 +122,32 @@ function IncomingLikes() {
     <>
       <ul className="grid grid-cols-2 gap-3 px-5">
         <AnimatePresence>
-          {q.data.items.map((l) => (
-            <motion.li key={l.id} layout exit={{ opacity: 0, scale: 0.9 }}>
+          {q.data.items.map((l, i) => (
+            <motion.li
+              key={l.id}
+              layout
+              initial={{ opacity: 0, y: 24, rotate: i % 2 ? 3 : -3, scale: 0.94 }}
+              animate={{ opacity: 1, y: 0, rotate: 0, scale: 1 }}
+              transition={{
+                delay: Math.min(i * 0.06, 0.4),
+                type: "spring",
+                stiffness: 300,
+                damping: 24,
+              }}
+              exit={{ opacity: 0, scale: 0.9 }}
+              whileHover={{ y: -4 }}
+              whileTap={{ scale: 0.97 }}
+            >
               <button
                 onClick={() => setOpen(l)}
-                className="bg-surface ring-line w-full overflow-hidden rounded-[22px] text-left ring-1"
+                className="bg-surface ring-line shadow-soft relative w-full overflow-hidden rounded-[22px] text-left ring-1"
               >
+                <span
+                  aria-hidden
+                  className="bg-coral-fill text-on-accent shadow-lift pulse-ring absolute top-2.5 right-2.5 z-10 grid size-8 place-items-center rounded-full text-sm"
+                >
+                  ✻
+                </span>
                 {}
                 {l.profile.photos[0] ? (
                   <img

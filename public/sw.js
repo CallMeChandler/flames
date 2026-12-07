@@ -9,7 +9,10 @@ const STATIC = [/^\/_next\/static\//, /^\/icon[^/]*\.(png|svg)$/, /^\/apple-touc
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
   );
 });
 
@@ -34,7 +37,14 @@ self.addEventListener("push", (event) => {
   try {
     data = { ...data, ...(event.data ? event.data.json() : {}) };
   } catch {}
-  event.waitUntil(self.registration.showNotification(data.title, { body: data.body, icon: "/icon-192.png", badge: "/icon-192.png", data: { url: data.url } }));
+  event.waitUntil(
+    self.registration.showNotification(data.title, {
+      body: data.body,
+      icon: "/icon-192.png",
+      badge: "/icon-192.png",
+      data: { url: data.url },
+    }),
+  );
 });
 
 self.addEventListener("notificationclick", (event) => {

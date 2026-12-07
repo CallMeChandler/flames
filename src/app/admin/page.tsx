@@ -10,6 +10,7 @@ import { DemoBadge } from "@/components/ui/chip";
 import { EmptyState, ErrorState, LoadingList } from "@/components/ui/states";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/components/ui/cn";
+import { Personas } from "./personas";
 
 const TABS = [
   ["overview", "Overview"],
@@ -20,6 +21,7 @@ const TABS = [
   ["users", "User lookup"],
   ["appeals", "Appeals"],
   ["hotspots", "Hotspots"],
+  ["personas", "Test personas"],
   ["audit", "Audit log"],
 ] as const;
 type Tab = (typeof TABS)[number][0];
@@ -64,6 +66,7 @@ export default function Admin() {
         {tab === "users" && <Users />}
         {tab === "appeals" && <Appeals />}
         {tab === "hotspots" && <Hotspots />}
+        {tab === "personas" && <Personas />}
         {tab === "audit" && <Audit />}
       </main>
     </div>

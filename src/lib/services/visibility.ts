@@ -9,6 +9,8 @@ import {
   type MatchFeatures,
 } from "@/lib/matching/score";
 import { cannabisEnabled } from "./onboarding";
+import { env } from "@/lib/env";
+import type { Prisma } from "@/generated/prisma/client";
 import { PREFER_NOT, type LifestyleKey } from "@/lib/validation/domain";
 import type { Mode } from "@/generated/prisma/enums";
 
@@ -90,10 +92,30 @@ export async function loadFeatures(
 }
 
 /**
+ * Demo profiles (synthetic fixtures and staff test personas) never mix with real members outside
+ * DEMO_MODE. A real member sees them only if they are staff and STAFF_TEST_PERSONAS is on; a demo
+ * profile sees only staff accounts. Everyone else is limited to real profiles.
+ */
+export async function demoScope(viewerId: string): Promise<Prisma.ProfileWhereInput> {
+  const e = env();
+  if (e.DEMO_MODE) return {};
+  const [viewer, staff] = await Promise.all([
+    db.profile.findUnique({ where: { userId: viewerId }, select: { isDemo: true } }),
+    db.staffRole.findUnique({ where: { userId: viewerId }, select: { role: true } }),
+  ]);
+  if (viewer?.isDemo)
+    return e.STAFF_TEST_PERSONAS
+      ? { isDemo: false, user: { staffRole: { isNot: null } } }
+      : { userId: { in: [] } };
+  if (staff && e.STAFF_TEST_PERSONAS) return {};
+  return { isDemo: false };
+}
+
+/**
  * The single source of truth for "may `viewerId` see these people in `mode`". Applies every hard
  * filter: active + onboarded + adult + age/campus approved + photo verified + mode enabled and not
  * paused + not self + no block either way + mutual preferences + dealbreakers both ways +
- * incognito. With `ignoreInteractions=false` it also removes people already passed/liked/matched.
+ * incognito + demo scope. With `ignoreInteractions=false` it also removes people already passed/liked/matched.
  */
 export async function visibleUserIds(
   viewerId: string,
@@ -104,8 +126,10 @@ export async function visibleUserIds(
   const idFilter = opts.only
     ? { in: opts.only.filter((id) => id !== viewerId && !blocked.has(id)) }
     : { notIn: [viewerId, ...blocked] };
+  const scope = await demoScope(viewerId);
   const rows = await db.profile.findMany({
     where: {
+      AND: [scope],
       userId: idFilter,
       status: "ACTIVE",
       onboardingCompletedAt: { not: null },

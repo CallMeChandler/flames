@@ -12,6 +12,24 @@ _Last updated: 2026-12-01 (build session 2). Environment: Linux (Arch), Node 26.
 
 Repository: `github.com/CallMeChandler/flames`. Session 1 is on `main`; session 2 is on the `build/remaining-work` branch.
 
+## 2026-12-07: motion redesign and staff test personas
+
+- **Discover is a deck:**
+  - drag the card left to pass or right to like/add, with tilt, edge glow and the next person growing in behind;
+  - photos page like stories (tap sides, arrow keys);
+  - each profile has its own drifting colour aura;
+  - prompts are editorial cards that rise in on scroll;
+  - interests cascade in.
+- **Hold-to-spark like:** tap opens the like composer; holding fills the six petals of the mark and sends instantly, with a petal burst. Keyboard and screen readers get the tap path.
+- **Also animated:**
+  - the profile page has a hero with a profile-strength ring and counters;
+  - the nav icons pop on change, and pages enter with a short rise;
+  - match reveal has a burst and the avatars fly together;
+  - the likes grid deals cards in;
+  - incoming chat messages spring in.
+- All motion honours `prefers-reduced-motion`.
+- **Staff test personas** (see DECISIONS.md and DEPLOYMENT.md): `STAFF_TEST_PERSONAS`, `demoScope` in discovery, `/admin` → Test personas (like, like back, friend request, chat as persona), and `pnpm personas seed|remove`. Integration tests: `tests/integration/personas.test.ts`.
+
 ## Verification results (actual, this session)
 
 | Check | Command | Result |

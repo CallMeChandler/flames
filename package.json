@@ -27,7 +27,8 @@
     "db:catalog": "tsx scripts/seed-catalog.ts",
     "db:studio": "prisma studio",
     "staff": "tsx scripts/staff.ts",
-    "email:test": "tsx scripts/email-test.ts"
+    "email:test": "tsx scripts/email-test.ts",
+    "personas": "tsx scripts/personas.ts"
   },
   "dependencies": {
     "@ably/pubsub-device": "3.3.0",

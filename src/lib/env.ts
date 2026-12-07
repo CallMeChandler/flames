@@ -40,6 +40,9 @@ const schema = z.object({
   GOOGLE_CLIENT_SECRET: optionalString,
   ELIGIBILITY_PROVIDER: z.enum(["dev_self_declaration", "manual_review"]).default("manual_review"),
   LAUNCH_ELIGIBILITY_APPROVED: bool,
+  // Staff test personas: synthetic DEMO profiles (pnpm personas) that only staff accounts can
+  // see, and that admins can act as from /admin. Real members never see or hear from them.
+  STAFF_TEST_PERSONAS: bool,
   REALTIME_PROVIDER: z.enum(["dev", "ably"]).default("dev"),
   ABLY_API_KEY: optionalString,
   STORAGE_PROVIDER: z.enum(["local", "r2", "s3"]).default("local"),

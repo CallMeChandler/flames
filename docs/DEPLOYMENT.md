@@ -59,6 +59,18 @@ Keep secrets separate per environment. Never point a preview deployment at the p
 - [ ] CSP checked in the browser console on real devices (AWS liveness, R2 and Ably endpoints).
 - [ ] Real-device tests recorded in `docs/BUILD_STATUS.md` (iOS Safari, Android Chrome, installed PWA).
 
+## Staff test personas (staging only)
+
+For testing likes, matches and chat on a staging site with no other members. Order matters: the deployed code must already contain the staff-only rule before personas exist in the database.
+
+1. Deploy a build that includes `src/lib/services/personas.ts`.
+2. Set `STAFF_TEST_PERSONAS=true` for that environment and redeploy.
+3. Put the face images in `.local/personas/<slug>.jpg` (one per persona in `prisma/fixtures/personas.ts`; not in git).
+4. `ENV_FILE=.env.staging pnpm personas seed` (the local env file must also say `STAFF_TEST_PERSONAS=true`).
+5. Staff then see personas in Discover, and admins drive them from `/admin` → Test personas.
+
+Before real students join: `pnpm personas remove` and set `STAFF_TEST_PERSONAS=false`. Never enable it in production.
+
 ## 5. Releasing changes
 
 1. Open a PR. CI runs lint, typecheck, unit and integration tests, build, then E2E (Chromium + WebKit).

@@ -135,10 +135,13 @@ export function AppShell({
                     <motion.span
                       layoutId="nav-pill"
                       className="bg-surface-2 absolute inset-0 rounded-[20px]"
-                      transition={{ type: "spring", stiffness: 500, damping: 40 }}
-                    />
+                      transition={{ type: "spring", stiffness: 500, damping: 34 }}
+                    >
+                      <span className="bg-coral absolute bottom-1 left-1/2 h-1 w-4 -translate-x-1/2 rounded-full" />
+                    </motion.span>
                   ) : null}
-                  <svg
+                  <motion.svg
+                    key={active ? "on" : "off"}
                     viewBox="0 0 24 24"
                     className={cn(
                       "relative size-6 transition-colors",
@@ -146,11 +149,14 @@ export function AppShell({
                     )}
                     fill="none"
                     stroke="currentColor"
-                    strokeWidth="1.8"
+                    strokeWidth={active ? 2.2 : 1.8}
                     aria-hidden
+                    initial={active ? { scale: 0.6, rotate: -18, y: 4 } : false}
+                    animate={{ scale: 1, rotate: 0, y: 0 }}
+                    transition={{ type: "spring", stiffness: 520, damping: 15 }}
                   >
                     {ICONS[t.icon]}
-                  </svg>
+                  </motion.svg>
                   <span className={cn("relative", active ? "text-ink" : "text-ink-2")}>
                     {t.label}
                   </span>

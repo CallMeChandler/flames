@@ -4,6 +4,7 @@ import { getSessionUser } from "@/lib/authorization/actor";
 import { profileCards } from "@/lib/services/profile-dto";
 import { PageHeader } from "@/components/ui/states";
 import { PreviewToggle } from "./preview";
+import { EditTiles, MeHero } from "./hero";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Profile" };
@@ -14,12 +15,12 @@ export default async function MePage() {
   // Preview uses the same public DTO others see (PUBLIC lifestyle only).
   const [card] = await profileCards([user.userId]);
   const links = [
-    ["/settings/profile", "Edit details"],
-    ["/settings/photos", "Photos & verification"],
-    ["/settings/prompts", "Prompts"],
-    ["/settings/interests", "Interests & spots"],
-    ["/settings/lifestyle", "Lifestyle & vibe"],
-    ["/settings/preferences", "Preferences"],
+    ["/settings/profile", "Edit details", "✎"],
+    ["/settings/photos", "Photos & verification", "◐"],
+    ["/settings/prompts", "Prompts", "❝"],
+    ["/settings/interests", "Interests & spots", "✦"],
+    ["/settings/lifestyle", "Lifestyle & vibe", "☾"],
+    ["/settings/preferences", "Preferences", "⚙"],
   ] as const;
   return (
     <div>
@@ -35,18 +36,9 @@ export default async function MePage() {
           </Link>
         }
       />
-      <div className="space-y-5 px-5">
-        <nav aria-label="Edit profile" className="grid grid-cols-2 gap-2">
-          {links.map(([href, label]) => (
-            <Link
-              key={href}
-              href={href}
-              className="bg-surface ring-line hover:bg-surface-2 flex min-h-14 items-center rounded-2xl px-4 text-[15px] font-medium ring-1"
-            >
-              {label}
-            </Link>
-          ))}
-        </nav>
+      {card ? <MeHero card={card} /> : null}
+      <div className="mt-5 space-y-5 px-5">
+        <EditTiles links={links} />
         {card ? <PreviewToggle card={card} /> : null}
       </div>
     </div>

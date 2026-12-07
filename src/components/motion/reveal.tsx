@@ -2,7 +2,8 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { SparkBurst } from "./burst";
 import { api } from "@/lib/client/api";
 import { Button } from "@/components/ui/button";
 
@@ -46,6 +47,11 @@ function Celebration({ reveal, onClose }: { reveal: Reveal; onClose: () => void 
   const router = useRouter();
   const primary = useRef<HTMLButtonElement>(null);
   const crush = reveal.source === "CRUSH";
+  const [burst, setBurst] = useState(0);
+  useEffect(() => {
+    const t = setTimeout(() => setBurst(1), 820);
+    return () => clearTimeout(t);
+  }, []);
   useEffect(() => {
     const t = setTimeout(() => primary.current?.focus(), 400);
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -75,6 +81,7 @@ function Celebration({ reveal, onClose }: { reveal: Reveal; onClose: () => void 
         Skip
       </button>
       <div className="relative h-56 w-full max-w-xs" aria-hidden>
+        <SparkBurst fire={burst} count={28} spread={170} />
         {/* two abstract halves converge into the six-point mark */}
         <svg viewBox="0 0 200 200" className="absolute inset-0 size-full">
           {[0, 1].map((half) => (
@@ -120,13 +127,16 @@ function Celebration({ reveal, onClose }: { reveal: Reveal; onClose: () => void 
         transition={{ delay: 1.0 * d, duration: 0.4 }}
       >
         {[reveal.me, reveal.other].map((p, i) => (
-          <div
+          <motion.div
             key={i}
+            initial={reduce ? false : { x: i ? 60 : -60, rotate: i ? 14 : -14 }}
+            animate={{ x: 0, rotate: 0 }}
+            transition={{ delay: 1.0 * d, type: "spring", stiffness: 260, damping: 18 }}
             className="size-20 overflow-hidden rounded-full bg-white/10 ring-4 ring-[#151116]"
           >
             {}
             {p.photoUrl ? <img src={p.photoUrl} alt="" className="size-full object-cover" /> : null}
-          </div>
+          </motion.div>
         ))}
       </motion.div>
       <motion.div

@@ -1,12 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, GeistMono, GeistSans } from "./fonts";
+import { GeistMono, GeistSans, Kalam, Shrikhand } from "./fonts";
 import { headers } from "next/headers";
 import { Providers } from "@/components/providers";
 import { ServiceWorkerRegister } from "@/components/shell/sw-register";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "FLAMES — More than a match.", template: "%s · FLAMES" },
+  title: { default: "FLAMES: more than a match", template: "%s | FLAMES" },
   description:
     "Dating, friends and campus hangouts for adult BIT Mesra students. Private by default.",
   applicationName: "FLAMES",
@@ -22,8 +22,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#FFF4EB" },
-    { media: "(prefers-color-scheme: dark)", color: "#151116" },
+    { media: "(prefers-color-scheme: light)", color: "#E9EDFB" },
+    { media: "(prefers-color-scheme: dark)", color: "#0F1230" },
   ],
 };
 
@@ -36,7 +36,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${GeistSans.variable} ${GeistMono.variable} ${Fraunces.variable}`}
+      className={`${GeistSans.variable} ${GeistMono.variable} ${Shrikhand.variable} ${Kalam.variable}`}
     >
       <head>
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeScript }} />
@@ -44,7 +44,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         <a
           href="#main"
-          className="focus:bg-ink focus:text-bg sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-xl focus:px-4 focus:py-2"
+          className="focus:bg-ink focus:text-bg sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-full focus:px-4 focus:py-2"
         >
           Skip to content
         </a>

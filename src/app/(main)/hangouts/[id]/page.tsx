@@ -1,15 +1,21 @@
 "use client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/lib/client/api";
-import { Button } from "@/components/ui/button";
+import { ArrowLeft, X } from "@phosphor-icons/react";
+import { Button, buttonClass } from "@/components/ui/button";
+import { cn } from "@/components/ui/cn";
+import { useConfirm } from "@/components/ui/confirm";
+import { fitWords } from "@/components/paper/paper";
+import { Art } from "@/components/paper/sticker";
+import { TearOff } from "@/components/hangouts/tear-off";
 import { Chip, DemoBadge } from "@/components/ui/chip";
-import { Card, ErrorState, LoadingList } from "@/components/ui/states";
+import { ErrorState, LoadingList } from "@/components/ui/states";
 import { useToast } from "@/components/ui/toast";
 import { ReportSheet } from "@/components/social/report-sheet";
-import { when, type HangoutCardData } from "@/components/hangouts/hangout-card";
+import { lookFor, when, type HangoutCardData } from "@/components/hangouts/hangout-card";
 import { MissedConnections } from "@/components/hangouts/missed-connections";
 
 type Person = { userId: string; displayName: string; photoUrl: string | null };
@@ -22,7 +28,6 @@ type Detail = HangoutCardData & {
 
 export default function HangoutDetail() {
   const { id } = useParams<{ id: string }>();
-  const router = useRouter();
   const toast = useToast();
   const qc = useQueryClient();
   const q = useQuery({
@@ -35,6 +40,7 @@ export default function HangoutDetail() {
     queryFn: () => api<{ flags: { missedConnections?: boolean } }>("/api/catalog"),
     staleTime: 5 * 60_000,
   });
+  const confirm = useConfirm();
   const [busy, setBusy] = useState(false);
   const [report, setReport] = useState(false);
   async function act(action: string, body: unknown = {}, msg?: string) {
@@ -45,8 +51,10 @@ export default function HangoutDetail() {
       qc.invalidateQueries({ queryKey: ["hangout", id] });
       qc.invalidateQueries({ queryKey: ["hangouts"] });
       qc.invalidateQueries({ queryKey: ["conversations"] });
+      return true;
     } catch (e) {
       toast(e instanceof Error ? e.message : "Something went wrong", "error");
+      return false;
     } finally {
       setBusy(false);
     }
@@ -60,40 +68,80 @@ export default function HangoutDetail() {
   if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   const h = q.data!;
   const open = h.status === "OPEN";
+  const look = lookFor(h.category);
   const attended = h.isHost || h.myStatus === "ACCEPTED";
   return (
-    <div className="space-y-4 px-5 pt-4 pb-10">
-      <button className="tap text-ink-2 text-sm font-medium" onClick={() => router.back()}>
-        ← Back
-      </button>
-      <div className="flex flex-wrap items-center gap-2">
-        <Chip tone="hangout">{h.category}</Chip>
-        <Chip>{h.joinPolicy === "APPROVAL" ? "Request to join" : "Open to join"}</Chip>
-        {h.visibility === "FRIENDS" ? <Chip tone="circle">Friends only</Chip> : null}
-        {h.status !== "OPEN" ? (
-          <Chip>
-            {h.status === "FULL" ? "Full" : h.status === "CANCELLED" ? "Cancelled" : "Ended"}
-          </Chip>
-        ) : null}
-        {h.isDemo ? <DemoBadge /> : null}
+    <div className="space-y-7 px-4 pt-1 pb-10">
+      <Link href="/hangouts" className={buttonClass("ghost", "sm", "-ml-2")}>
+        <ArrowLeft size={18} weight="bold" aria-hidden />
+        Notice board
+      </Link>
+      <div className="on-paper relative">
+        <Art name="pin" size={42} className="absolute -top-4 left-1/2 z-10 -translate-x-1/2" />
+        <div className={cn("shadow-soft rounded-t-[8px] px-5 pt-9 pb-7", look.paper)}>
+          <div className="flex items-start gap-3">
+            <div className="@container min-w-0 flex-1">
+              <h1
+                className="display leading-[0.98] break-words"
+                style={{ fontSize: fitWords(h.title, 2.7) }}
+              >
+                {h.title}
+              </h1>
+            </div>
+            <Art name={look.art} size={72} className="rotate-6" />
+          </div>
+          <p className="mt-4 text-lg font-semibold">{when(h.startsAt, h.endsAt)}</p>
+          <p className="text-ink-2">{h.hotspot?.name ?? "Place to be decided"}</p>
+          <p className="hand mt-5 text-xl leading-snug whitespace-pre-wrap">{h.description}</p>
+          <div className="mt-5 flex flex-wrap items-center gap-2">
+            {h.visibility === "FRIENDS" ? <Chip>Friends only</Chip> : null}
+            {h.status !== "OPEN" ? (
+              <Chip>
+                {h.status === "FULL" ? "Full" : h.status === "CANCELLED" ? "Cancelled" : "Ended"}
+              </Chip>
+            ) : null}
+            {h.isDemo ? <DemoBadge /> : null}
+          </div>
+        </div>
+        <TearOff
+          key={h.myStatus ?? "none"}
+          capacity={h.capacity}
+          accepted={h.accepted}
+          paper={look.paper}
+          busy={busy}
+          label={
+            !h.isHost && (!h.myStatus || h.myStatus === "LEFT") && open
+              ? h.joinPolicy === "APPROVAL"
+                ? "Ask to join"
+                : "Join"
+              : null
+          }
+          onTear={() =>
+            act(
+              "join",
+              {},
+              h.joinPolicy === "APPROVAL" ? "The host will see your request" : "You're in!",
+            )
+          }
+        />
       </div>
-      <h1 className="display text-4xl leading-tight font-semibold">{h.title}</h1>
-      <p className="text-ink-2">
-        {when(h.startsAt, h.endsAt)} · 📍 {h.hotspot?.name}
-      </p>
-      <Card>
-        <p className="leading-relaxed whitespace-pre-wrap">{h.description}</p>
-      </Card>
+      {!h.isHost && !h.myStatus && open ? (
+        <p className="text-ink-2 -mt-3 text-sm font-medium">
+          {h.joinPolicy === "APPROVAL"
+            ? "Pull the tab down to ask. The host says yes or no."
+            : "Pull the tab down to join."}
+        </p>
+      ) : null}
       <section>
-        <h2 className="text-ink-3 mb-2 text-xs font-semibold tracking-[0.14em] uppercase">
-          Going · {h.accepted}/{h.capacity}
+        <h2 className="mb-3 text-lg font-semibold">
+          {h.accepted} of {h.capacity} going
         </h2>
         {h.participants.length ? (
           <ul className="flex flex-wrap gap-3">
             {h.participants.map((p) => (
               <li
                 key={p.userId}
-                className="bg-surface ring-line flex items-center gap-2 rounded-full py-1 pr-3 pl-1 ring-1"
+                className="bg-surface shadow-soft flex items-center gap-2 rounded-full py-1 pr-3 pl-1"
               >
                 {}
                 {p.photoUrl ? (
@@ -103,17 +151,25 @@ export default function HangoutDetail() {
                 )}
                 <span className="text-sm font-medium">
                   {p.displayName}
-                  {p.role === "HOST" ? " · host" : ""}
+                  {p.role === "HOST" ? " (host)" : ""}
                 </span>
                 {h.isHost && p.role !== "HOST" ? (
                   <button
                     className="tap text-ink-3 -my-2 text-xs"
                     aria-label={`Remove ${p.displayName}`}
-                    onClick={() =>
-                      confirm(`Remove ${p.displayName}?`) && act("remove", { userId: p.userId })
-                    }
+                    onClick={async () => {
+                      if (
+                        await confirm({
+                          title: `Remove ${p.displayName}?`,
+                          body: "They'll leave the hangout and its chat.",
+                          action: "Remove",
+                          danger: true,
+                        })
+                      )
+                        await act("remove", { userId: p.userId });
+                    }}
                   >
-                    ✕
+                    <X size={16} weight="bold" aria-hidden />
                   </button>
                 ) : null}
               </li>
@@ -125,14 +181,12 @@ export default function HangoutDetail() {
       </section>
       {h.isHost && h.requests.length ? (
         <section>
-          <h2 className="text-ink-3 mb-2 text-xs font-semibold tracking-[0.14em] uppercase">
-            Requests
-          </h2>
+          <h2 className="mb-3 text-lg font-semibold">Requests</h2>
           <ul className="space-y-2">
             {h.requests.map((r) => (
               <li
                 key={r.userId}
-                className="bg-surface ring-line flex items-center gap-3 rounded-2xl p-3 ring-1"
+                className="bg-surface shadow-soft rounded-paper flex items-center gap-3 p-3 pl-4"
               >
                 <span className="flex-1 font-medium">{r.displayName}</span>
                 <Button
@@ -160,23 +214,10 @@ export default function HangoutDetail() {
         {h.conversationId ? (
           <Link
             href={`/chats/${h.conversationId}`}
-            className="bg-ink text-bg flex h-14 items-center justify-center rounded-[20px] font-semibold"
+            className="bg-ink text-bg rounded-paper flex h-14 items-center justify-center font-semibold"
           >
             Open group chat
           </Link>
-        ) : null}
-        {!h.isHost && !h.myStatus && open ? (
-          <Button
-            variant="hangout"
-            size="lg"
-            block
-            loading={busy}
-            onClick={() =>
-              act("join", {}, h.joinPolicy === "APPROVAL" ? "Request sent" : "You're in!")
-            }
-          >
-            {h.joinPolicy === "APPROVAL" ? "Request to join" : "Join"}
-          </Button>
         ) : null}
         {!h.isHost && (h.myStatus === "ACCEPTED" || h.myStatus === "REQUESTED") ? (
           <Button
@@ -193,9 +234,17 @@ export default function HangoutDetail() {
             variant="danger"
             block
             loading={busy}
-            onClick={() =>
-              confirm("Cancel this hangout for everyone?") && act("cancel", {}, "Hangout cancelled")
-            }
+            onClick={async () => {
+              if (
+                await confirm({
+                  title: "Cancel this hangout?",
+                  body: "Everyone who joined will be told it's off.",
+                  action: "Cancel it",
+                  danger: true,
+                })
+              )
+                await act("cancel", {}, "Hangout cancelled");
+            }}
           >
             Cancel hangout
           </Button>
@@ -209,7 +258,7 @@ export default function HangoutDetail() {
       {attended && flags.data?.flags.missedConnections ? (
         <MissedConnections hangoutId={h.id} />
       ) : null}
-      <p className="text-ink-3 text-xs">
+      <p className="text-ink-2 text-sm">
         Meet in public, tell a friend where you&apos;re going, and leave whenever you like. FLAMES
         never shares anyone&apos;s location.
       </p>

@@ -1,9 +1,13 @@
 "use client";
+import { BellSlash } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import { buttonClass } from "@/components/ui/button-class";
 import { api } from "@/lib/client/api";
 import { EmptyState, ErrorState, LoadingList, PageHeader } from "@/components/ui/states";
 import { cn } from "@/components/ui/cn";
+import { Art } from "@/components/paper/sticker";
+import { tiltFor } from "@/components/paper/paper";
 
 type Convo = {
   id: string;
@@ -16,11 +20,11 @@ type Convo = {
   lastMessage: { body: string; at: string; mine: boolean } | null;
 };
 const KIND_DOT: Record<string, string> = {
-  DATING: "bg-coral",
-  FRIEND: "bg-violet",
-  HANGOUT: "bg-amber",
-  GROUP: "bg-violet",
-  DOUBLE_DATE: "bg-coral",
+  DATING: "bg-chart-pink",
+  FRIEND: "bg-chart-lilac",
+  HANGOUT: "bg-chart-yellow",
+  GROUP: "bg-chart-lilac",
+  DOUBLE_DATE: "bg-chart-pink",
 };
 const KIND_LABEL: Record<string, string> = {
   DATING: "Spark",
@@ -60,13 +64,10 @@ export default function ChatsPage() {
         title="Chats"
         right={
           catalog.data?.flags.doubleDates ? (
-            <Link
-              href="/double-dates"
-              className="tap bg-surface ring-line-strong hover:bg-surface-2 inline-flex items-center gap-2 rounded-xl px-3.5 text-sm font-medium ring-1"
-            >
+            <Link href="/double-dates" className={buttonClass("secondary", "sm")}>
               Double dates
               {ddPending ? (
-                <span className="bg-coral-fill text-on-accent grid min-w-5 place-items-center rounded-full px-1.5 text-xs">
+                <span className="bg-pen-fill text-on-accent grid min-w-5 place-items-center rounded-full px-1.5 text-xs">
                   <span className="sr-only">, </span>
                   {ddPending}
                   <span className="sr-only"> waiting for you</span>
@@ -83,7 +84,8 @@ export default function ChatsPage() {
           <ErrorState error={q.error} onRetry={() => q.refetch()} />
         ) : !q.data?.items.length ? (
           <EmptyState
-            title="No conversations yet"
+            art={<Art name="wave" size={76} />}
+            title="Nobody to write to yet"
             body="Chats open when you match in Spark, become friends in Circle, or join a hangout."
           />
         ) : (
@@ -93,21 +95,32 @@ export default function ChatsPage() {
                 <Link
                   href={`/chats/${c.id}`}
                   className={cn(
-                    "hover:bg-surface flex items-center gap-3 rounded-[20px] p-3 transition",
+                    "hover:bg-surface rounded-paper flex items-center gap-3 p-3 transition",
                     c.archived && "opacity-60",
                   )}
                 >
                   <span className="relative shrink-0">
                     {c.photoUrl ? (
-                      <img src={c.photoUrl} alt="" className="size-14 rounded-2xl object-cover" />
+                      <img
+                        src={c.photoUrl}
+                        alt=""
+                        className="shadow-soft size-[60px] rounded-[5px] border-[3px] border-white object-cover"
+                        style={{ rotate: `${tiltFor(c.id, 5)}deg` }}
+                      />
                     ) : (
-                      <span className="display bg-surface-2 grid size-14 place-items-center rounded-2xl text-xl font-semibold">
+                      <span
+                        className={cn(
+                          "display text-night shadow-soft grid size-[60px] place-items-center rounded-[5px] text-3xl",
+                          KIND_DOT[c.kind],
+                        )}
+                        style={{ rotate: `${tiltFor(c.id, 5)}deg` }}
+                      >
                         {c.title.slice(0, 1)}
                       </span>
                     )}
                     <span
                       className={cn(
-                        "ring-bg absolute -right-0.5 -bottom-0.5 size-3.5 rounded-full ring-2",
+                        "ring-bg absolute -right-1 -bottom-1 size-4 rounded-full ring-[3px]",
                         KIND_DOT[c.kind],
                       )}
                       aria-hidden
@@ -133,15 +146,13 @@ export default function ChatsPage() {
                       >
                         {c.lastMessage
                           ? `${c.lastMessage.mine ? "You: " : ""}${c.lastMessage.body}`
-                          : `New ${KIND_LABEL[c.kind]?.toLowerCase()} chat — say hi`}
+                          : `New ${KIND_LABEL[c.kind]?.toLowerCase()} chat. Say hi`}
                       </span>
                       {c.muted ? (
-                        <span className="text-ink-3 text-xs" aria-label="Muted">
-                          🔕
-                        </span>
+                        <BellSlash size={16} className="text-ink-3 shrink-0" aria-label="Muted" />
                       ) : null}
                       {c.unread ? (
-                        <span className="bg-coral-fill text-on-accent ml-auto grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-bold">
+                        <span className="ml-auto grid h-6 min-w-6 place-items-center rounded-full bg-[#bd1230] px-1.5 text-xs font-bold text-white">
                           {c.unread}
                         </span>
                       ) : null}

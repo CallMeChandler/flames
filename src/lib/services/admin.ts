@@ -5,6 +5,7 @@ import { AppError } from "@/lib/http/errors";
 import { audit } from "@/lib/audit";
 import { READ_URL_TTL, storage } from "@/lib/storage";
 import { staffDecideEligibility } from "@/lib/eligibility/service";
+import { assertNotBanned } from "./bans";
 import { purgeMessageMedia } from "./chat";
 import { gifUrl } from "@/lib/gifs";
 
@@ -214,6 +215,7 @@ export async function takeAction(staffId: string, raw: unknown) {
         break;
       case "unsuspend":
         if (!targetUserId) throw new AppError("VALIDATION", "No user");
+        await assertNotBanned(tx, targetUserId);
         await tx.profile.update({ where: { userId: targetUserId }, data: { status: "ACTIVE" } });
         break;
       case "remove_photo":
@@ -496,6 +498,7 @@ export async function decideAppeal(
       where: { id: appealId },
       data: { status: outcome, decidedAt: new Date() },
     });
+    if (outcome === "OVERTURNED") await assertNotBanned(tx, a.userId);
     if (outcome === "OVERTURNED")
       await tx.profile.updateMany({
         where: { userId: a.userId, status: "SUSPENDED" },

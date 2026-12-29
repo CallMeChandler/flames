@@ -2,19 +2,26 @@ import localFont from "next/font/local";
 export { GeistSans } from "geist/font/sans";
 export { GeistMono } from "geist/font/mono";
 
-/** Fraunces (SIL OFL 1.1), self-hosted from @fontsource-variable/fraunces. Display/editorial only. */
-export const Fraunces = localFont({
+/** Shrikhand (SIL OFL 1.1), after hand-painted Indian signs. Names and big titles only. */
+export const Shrikhand = localFont({
+  src: "../../../node_modules/@fontsource/shrikhand/files/shrikhand-latin-400-normal.woff2",
+  variable: "--font-shrikhand",
+  display: "swap",
+  weight: "400",
+});
+
+/** Kalam (SIL OFL 1.1), Indian Type Foundry. Everything a person wrote by hand. */
+export const Kalam = localFont({
   src: [
     {
-      path: "../../../node_modules/@fontsource-variable/fraunces/files/fraunces-latin-full-normal.woff2",
-      style: "normal",
+      path: "../../../node_modules/@fontsource/kalam/files/kalam-latin-400-normal.woff2",
+      weight: "400",
     },
     {
-      path: "../../../node_modules/@fontsource-variable/fraunces/files/fraunces-latin-full-italic.woff2",
-      style: "italic",
+      path: "../../../node_modules/@fontsource/kalam/files/kalam-latin-700-normal.woff2",
+      weight: "700",
     },
   ],
-  variable: "--font-fraunces",
+  variable: "--font-kalam",
   display: "swap",
-  weight: "100 900",
 });

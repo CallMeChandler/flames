@@ -1,9 +1,13 @@
 "use client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { SparkBurst } from "./burst";
+import { FlamesPlay, flamesDuration } from "./flames-play";
+import { cn } from "@/components/ui/cn";
+import { PAPER_BG, paperFor } from "@/components/paper/paper";
+import { Art } from "@/components/paper/sticker";
+import { Tape } from "@/components/paper/tape";
 import { api } from "@/lib/client/api";
 import { Button } from "@/components/ui/button";
 
@@ -15,8 +19,6 @@ type Reveal = {
   other: { displayName: string; photoUrl: string | null };
 };
 
-const COLORS = ["#FF416C", "#FF7255", "#FFB76B"];
-
 /** Polls for committed matches the viewer hasn't celebrated yet; shows each once. */
 export function RevealHost() {
   const q = useQuery({
@@ -25,13 +27,14 @@ export function RevealHost() {
     refetchInterval: 45_000,
   });
   const qc = useQueryClient();
-  const current = q.data?.items[0] ?? null;
-  async function dismiss(r: Reveal) {
-    await api(`/api/matches/${r.matchId}/reveal-seen`, { body: {} }).catch(() => {});
-    qc.setQueryData<{ items: Reveal[] }>(["reveals"], (d) => ({
-      items: (d?.items ?? []).filter((x) => x.matchId !== r.matchId),
-    }));
+  // Closed ones stay closed here even if a refetch lands before the server has saved it.
+  const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
+  const current = q.data?.items.find((r) => !closed.has(r.matchId)) ?? null;
+  function dismiss(r: Reveal) {
+    setClosed((s) => new Set(s).add(r.matchId));
     qc.invalidateQueries({ queryKey: ["conversations"] });
+    // If this fails, the reveal comes back the next time the app is opened.
+    void api(`/api/matches/${r.matchId}/reveal-seen`, { body: {} }).catch(() => {});
   }
   return (
     <AnimatePresence>
@@ -42,145 +45,104 @@ export function RevealHost() {
   );
 }
 
+/**
+ * A match, played as a round of FLAMES with your two names. The buttons are there from the
+ * start, so nobody has to sit through it.
+ */
 function Celebration({ reveal, onClose }: { reveal: Reveal; onClose: () => void }) {
-  const reduce = useReducedMotion();
   const router = useRouter();
   const primary = useRef<HTMLButtonElement>(null);
   const crush = reveal.source === "CRUSH";
-  const [burst, setBurst] = useState(0);
+  const paper = PAPER_BG[paperFor(reveal.other.displayName)];
+  const doneAt = flamesDuration(reveal.me.displayName, reveal.other.displayName);
   useEffect(() => {
-    const t = setTimeout(() => setBurst(1), 820);
-    return () => clearTimeout(t);
-  }, []);
-  useEffect(() => {
-    const t = setTimeout(() => primary.current?.focus(), 400);
+    const t = setTimeout(() => primary.current?.focus({ preventScroll: true }), 400);
+    const buzz = setTimeout(
+      () => "vibrate" in navigator && navigator.vibrate([20, 40, 30]),
+      doneAt * 1000,
+    );
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => {
       clearTimeout(t);
+      clearTimeout(buzz);
       window.removeEventListener("keydown", onKey);
     };
-  }, [onClose]);
-  const d = reduce ? 0 : 1;
+  }, [onClose, doneAt]);
   return (
     <motion.div
       role="dialog"
       aria-modal="true"
       aria-labelledby="reveal-title"
-      className="fixed inset-0 z-[70] flex flex-col items-center justify-center overflow-hidden bg-[#151116] px-6 text-[#FFF4EB]"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.3 }}
+      className={cn(
+        "on-paper fixed inset-0 z-[70] flex flex-col items-center overflow-y-auto px-5",
+        paper,
+      )}
+      initial={{ y: "100%" }}
+      animate={{ y: 0 }}
+      exit={{ y: "100%" }}
+      transition={{ type: "spring", stiffness: 210, damping: 28 }}
     >
-      <div className="grain pointer-events-none absolute inset-0 opacity-30" aria-hidden />
-      <button
-        onClick={onClose}
-        className="tap pt-safe absolute top-3 right-4 rounded-full px-3 text-sm font-medium text-white/70 hover:text-white"
-      >
-        Skip
-      </button>
-      <div className="relative h-56 w-full max-w-xs" aria-hidden>
-        <SparkBurst fire={burst} count={28} spread={170} />
-        {/* two abstract halves converge into the six-point mark */}
-        <svg viewBox="0 0 200 200" className="absolute inset-0 size-full">
-          {[0, 1].map((half) => (
-            <motion.g
-              key={half}
-              initial={reduce ? false : { x: half ? 90 : -90, opacity: 0 }}
-              animate={{ x: 0, opacity: 1 }}
-              transition={{ delay: 0.1, duration: 0.8 * d, ease: [0.22, 1, 0.36, 1] }}
+      <div className="pt-safe pb-safe m-auto w-full max-w-md py-8 [--safe-min:2rem]">
+        <div className="relative mx-auto h-44 w-64" aria-hidden>
+          {[reveal.me, reveal.other].map((p, i) => (
+            <motion.div
+              key={i}
+              className="shadow-lift absolute top-2 size-36 rounded-[5px] bg-white p-2 pb-6"
+              style={{ left: i ? "auto" : 0, right: i ? 0 : "auto" }}
+              initial={{ x: i ? 220 : -220, rotate: i ? 30 : -30 }}
+              animate={{ x: 0, rotate: i ? 6 : -6 }}
+              transition={{ type: "spring", stiffness: 170, damping: 17, delay: 0.15 + i * 0.1 }}
             >
-              {[0, 1, 2].map((k) => {
-                const i = half * 3 + k;
-                return (
-                  <rect
-                    key={i}
-                    x="91"
-                    y="22"
-                    width="18"
-                    height="66"
-                    rx="9"
-                    fill={COLORS[k]}
-                    transform={`rotate(${i * 60} 100 100)`}
-                  />
-                );
-              })}
-            </motion.g>
+              {p.photoUrl ? (
+                <img src={p.photoUrl} alt="" className="size-full rounded-[2px] object-cover" />
+              ) : (
+                <span className="bg-chart-sky block size-full rounded-[2px]" />
+              )}
+            </motion.div>
           ))}
-          <motion.circle
-            cx="100"
-            cy="100"
-            r="11"
-            fill="#FFF4EB"
-            style={{ transformBox: "fill-box", transformOrigin: "50% 50%" }}
-            initial={reduce ? false : { scale: 0 }}
-            animate={{ scale: 1 }}
-            transition={{ delay: 0.8 * d, type: "spring", stiffness: 260, damping: 16 }}
-          />
-        </svg>
-      </div>
-      <motion.div
-        className="mt-2 flex items-center -space-x-4"
-        initial={reduce ? false : { opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 1.0 * d, duration: 0.4 }}
-      >
-        {[reveal.me, reveal.other].map((p, i) => (
+          <Tape className="top-1 left-1/2 -translate-x-1/2 -rotate-3" />
           <motion.div
-            key={i}
-            initial={reduce ? false : { x: i ? 60 : -60, rotate: i ? 14 : -14 }}
-            animate={{ x: 0, rotate: 0 }}
-            transition={{ delay: 1.0 * d, type: "spring", stiffness: 260, damping: 18 }}
-            className="size-20 overflow-hidden rounded-full bg-white/10 ring-4 ring-[#151116]"
+            className="absolute -bottom-3 left-1/2 z-10"
+            initial={{ x: "-50%", scale: 0, rotate: -30 }}
+            animate={{ x: "-50%", scale: 1, rotate: 0 }}
+            transition={{ type: "spring", stiffness: 500, damping: 15, delay: doneAt }}
           >
-            {}
-            {p.photoUrl ? <img src={p.photoUrl} alt="" className="size-full object-cover" /> : null}
+            <span className="die-cut block">
+              <Art name="heart" size={68} />
+            </span>
           </motion.div>
-        ))}
-      </motion.div>
-      <motion.div
-        className="mt-6 text-center"
-        initial={reduce ? false : { opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 1.15 * d, duration: 0.4 }}
-      >
-        <h2 id="reveal-title" className="display text-4xl leading-tight font-semibold">
+        </div>
+        <h2 id="reveal-title" className="display mt-7 text-center text-[2.3rem] leading-[1.05]">
           {crush ? "So, it wasn't just you." : "Some connections just click."}
         </h2>
-        <p className="mt-2 text-white/70">
+        <p className="mt-2 text-center">
           {crush
             ? `You and ${reveal.other.displayName} had each other on your crush lists.`
             : `You and ${reveal.other.displayName} liked each other.`}
         </p>
-      </motion.div>
-      <motion.div
-        className="pb-safe mt-10 grid w-full max-w-xs gap-3"
-        initial={reduce ? false : { opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 1.3 * d }}
-      >
-        {reveal.conversationId ? (
-          <Button
-            ref={primary}
-            size="lg"
-            onClick={() => {
-              onClose();
-              router.push(`/chats/${reveal.conversationId}`);
-            }}
-          >
-            Say hello
+        <div className="shadow-lift bg-surface ruled mt-6 -rotate-1 rounded-[8px] px-4 pt-6 pb-7">
+          <FlamesPlay a={reveal.me.displayName} b={reveal.other.displayName} />
+        </div>
+        <div className="mt-7 grid gap-3">
+          {reveal.conversationId ? (
+            <Button
+              ref={primary}
+              size="lg"
+              variant="ink"
+              onClick={() => {
+                onClose();
+                router.push(`/chats/${reveal.conversationId}`);
+              }}
+            >
+              Say hello
+            </Button>
+          ) : null}
+          <Button size="lg" variant="ghost" className="hover:bg-white/40" onClick={onClose}>
+            Keep exploring
           </Button>
-        ) : null}
-        <Button
-          size="lg"
-          variant="ghost"
-          className="text-white hover:bg-white/10"
-          onClick={onClose}
-        >
-          Keep exploring
-        </Button>
-      </motion.div>
+        </div>
+      </div>
       <p className="sr-only" role="status">
         {crush ? "Mutual crush" : "New match"} with {reveal.other.displayName}
       </p>

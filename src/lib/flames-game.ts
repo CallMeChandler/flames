@@ -28,3 +28,27 @@ export function flames(
   }
   return { remaining, result: (letters[0] ?? "Friends") as (typeof FLAMES)[number], eliminated };
 }
+
+/** Every step of a round, in order, so the game can be played out on screen. */
+export function flamesTrace(a: string, b: string) {
+  const clean = (n: string) =>
+    [...n].map((ch, i) => ({ ch, i })).filter((x) => /[a-z]/i.test(x.ch));
+  const left = clean(b);
+  // Same rule as `flames`: each letter in the first name crosses out one match in the second.
+  const pairs: { a: number; b: number }[] = [];
+  for (const x of clean(a)) {
+    const j = left.findIndex((y) => y.ch.toLowerCase() === x.ch.toLowerCase());
+    if (j >= 0) pairs.push({ a: x.i, b: left.splice(j, 1)[0]!.i });
+  }
+  return { ...flames(a, b), pairs };
+}
+
+/** What the page says about each result. It's a game, and the copy treats it like one. */
+export const FLAMES_VERDICT: Record<(typeof FLAMES)[number], string> = {
+  Friends: "A good place to start.",
+  Love: "The notebook has spoken.",
+  Affection: "Somebody is blushing.",
+  Marriage: "Maybe get chai first.",
+  Enemies: "Go on, prove it wrong.",
+  Siblings: "Let's all ignore the notebook.",
+};

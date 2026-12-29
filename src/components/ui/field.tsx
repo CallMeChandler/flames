@@ -10,7 +10,7 @@ import {
 import { cn } from "./cn";
 
 const control =
-  "w-full rounded-2xl bg-surface px-4 text-[15px] text-ink ring-1 ring-line-strong placeholder:text-ink-3 transition-shadow focus:outline-none focus:ring-2 focus:ring-coral-ink aria-[invalid=true]:ring-danger-ink";
+  "w-full rounded-xl bg-surface px-4 text-[15px] text-ink ring-1 ring-line-strong placeholder:text-ink-3 transition-shadow focus:outline-none focus:ring-2 focus:ring-pen aria-[invalid=true]:ring-danger-ink";
 
 export function Field({
   label,
@@ -122,7 +122,7 @@ export function Toggle({
         onClick={() => onChange(!checked)}
         className={cn(
           "relative mt-0.5 h-7 w-12 shrink-0 rounded-full transition-colors duration-200 disabled:opacity-50",
-          checked ? "bg-coral" : "bg-surface-3 ring-line-strong ring-1",
+          checked ? "bg-pen-fill" : "bg-surface-3 ring-line-strong ring-1",
         )}
       >
         <span

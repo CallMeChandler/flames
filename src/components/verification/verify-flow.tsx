@@ -29,9 +29,8 @@ type Result = {
 
 /** Plain-language versions of the provider's retry hints. */
 const TIPS: Record<string, string> = {
-  LOW_LIGHTING_DETECTED: "Find brighter, even light — face a window or a lamp.",
-  HIGH_LIGHTING_DETECTED:
-    "Too much light behind or on you — avoid direct sun and bright backlight.",
+  LOW_LIGHTING_DETECTED: "Find brighter, even light. Face a window or a lamp.",
+  HIGH_LIGHTING_DETECTED: "Too much light behind or on you. Avoid direct sun and bright backlight.",
   FACE_NOT_VISIBLE: "Keep your whole face inside the oval the entire time.",
   FACE_NOT_ALIGNED: "Hold the phone at eye level and look straight at the screen.",
   FACE_OBSTRUCTION_DETECTED: "Remove anything covering your face: mask, sunglasses, hands or hair.",
@@ -100,13 +99,13 @@ export function VerifyFlow({ onPassed }: { onPassed?: () => void }) {
               We don&apos;t keep the video, the reference frame or any face template. Only the
               pass/fail outcome is stored.
             </li>
-            <li>We only compare against your own photos — never against other people.</li>
+            <li>We only compare against your own photos, never against other people.</li>
             <li>This verifies your photos are you. It doesn&apos;t verify age or enrollment.</li>
             <li>If it gets it wrong, you can retry or ask for a human review.</li>
           </ul>
         </Card>
         <Button size="lg" block loading={busy} onClick={begin}>
-          I agree — start check
+          I agree, start the check
         </Button>
       </div>
     );
@@ -127,7 +126,7 @@ export function VerifyFlow({ onPassed }: { onPassed?: () => void }) {
     return (
       <div role="status" aria-live="polite" className="py-12 text-center">
         <div
-          className="border-coral mx-auto size-12 animate-spin rounded-full border-4 border-r-transparent"
+          className="border-marker mx-auto size-12 animate-spin rounded-full border-4 border-r-transparent"
           aria-hidden
         />
         <p className="mt-4 font-medium">Comparing with your photos…</p>
@@ -139,7 +138,7 @@ export function VerifyFlow({ onPassed }: { onPassed?: () => void }) {
       <div role="status" aria-live="polite" className="space-y-4">
         {result.status === "PASSED" ? (
           <Card>
-            <p className="display text-2xl font-semibold">You&apos;re Photo Verified.</p>
+            <p className="display text-2xl">You&apos;re Photo Verified.</p>
             <p className="text-ink-2 mt-1">Your matching photos are now approved.</p>
           </Card>
         ) : result.status === "REVIEW_REQUIRED" ? (
@@ -211,14 +210,14 @@ function MockLiveness({ verificationId, onDone }: { verificationId: string; onDo
   return (
     <div className="space-y-4">
       <div className="border-line-strong rounded-2xl border-2 border-dashed p-4">
-        <p className="text-coral-ink font-mono text-xs font-semibold tracking-wider uppercase">
-          Development simulator · not a real check
+        <p className="text-pen font-mono text-xs font-semibold tracking-wider uppercase">
+          Development simulator, not an actual check
         </p>
         <p className="text-ink-2 mt-1 text-sm">
           The mock provider is active. Real AWS Face Liveness runs here when configured.
         </p>
       </div>
-      <div className="bg-surface-2 ring-coral/40 relative mx-auto aspect-square w-56 overflow-hidden rounded-full ring-4">
+      <div className="bg-surface-2 ring-marker/40 relative mx-auto aspect-square w-56 overflow-hidden rounded-full ring-4">
         <video
           ref={video}
           autoPlay

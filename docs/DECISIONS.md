@@ -64,11 +64,6 @@ Engineering choices made within the spec. Product/owner decisions remain open ab
   - **Anonymous to readers:** responders are revealed to the author only. Accepting creates a friendship and a chat.
   - **Windows:** posting closes after 72 hours and posts expire after 7 days. Both are proposed defaults.
 - **Retention:** `RETENTION_*` settings exist for notifications, closed chats, ended hangout chats, report evidence, verification sessions and audit logs. **All are off by default.** The schedule is still an owner/legal decision; suggested values are in `.env.example` comments.
-- **Colour contrast:** white on brand coral (#FF416C) is 3.4:1, which fails WCAG AA for normal text. Added the `--coral-fill` token for filled surfaces that carry text:
-  - light mode: #D81B55, 5.0:1 with white;
-  - dark mode: #FF4F78 with midnight text, 5.9:1.
-  
-  Brand coral is unchanged for decoration. This is a design-token change for the brand owner to confirm.
 - **Error monitoring:** still not added. Sentry or similar sends data to a third party and needs the owner's account choice and a privacy review. `SENTRY_DSN` stays reserved.
 - **Accounts confirmed (2026-12-02):**
   - Neon: dedicated FLAMES account `admin.flamesapp@gmail.com`; project `flames` (`aws-ap-southeast-1`); `staging` for testing; `production` left empty until launch.
@@ -80,3 +75,14 @@ Engineering choices made within the spec. Product/owner decisions remain open ab
 - **Liveness pass mark (staging, 2026-12-03):** the first real attempts (the owner, ordinary indoor light, two tries) scored 78 against the placeholder 85 and failed. AWS's guidance is 50–60 to stop presentation attacks and 80–90 for deepfake resistance in good light. Staging uses **70**. Production needs a calibrated value from consented tests on real phones. After a failed attempt the app now shows AWS's retry hints (lighting, framing, obstruction), stored as codes only.
 - **Database driver on Vercel:** `DB_DRIVER=neon` (Neon serverless driver over WebSockets) with the pooled `DATABASE_URL`. Migrations use the direct URL (`DIRECT_URL`). Connections use `sslmode=verify-full`. Interactive transactions wait up to 10s for a connection (Prisma's default 2s was too tight against a remote database).
 - **Hosting config:** `vercel.json` schedules the maintenance cron every 15 minutes. The cron endpoint accepts GET (what Vercel sends) as well as POST. Nothing has been deployed.
+- **Visual direction (2026-12-29):** "the last page of your notebook" replaces the proposed cream/coral tokens and the swipe deck. The owner asked for something that doesn't feel like Hinge, Bumble or Tinder. **Owner to confirm** the logo, palette and Shrikhand/Kalam/Geist typefaces.
+  - **A like is a sticker** dragged (or tapped) onto a photo or an answer, with an optional handwritten note. The API stores the sticker's name and position in percent, checked by the server and by a database constraint.
+  - **A pass is turning the page.** There's no swiping. Turning the most recent page back deletes only your own pass, and nobody is told.
+  - **A match plays the FLAMES game** with both first names. The result is for fun, is computed on the device and is never stored or used in ranking.
+- **Bans (2026-12-29):** an ADMIN can ban an account ID, an email address, or both. Moderators can suspend but not ban.
+  - **No IP bans**, at the owner's request: hostels and campus Wi-Fi share addresses, so one ban would lock out hundreds of people. IP addresses aren't stored for this.
+  - **Email matching** ignores case and `+tags`, and dots for Gmail, so simple variations don't get around a ban.
+  - **Effect:** signed out everywhere, hidden from everyone, future hosted hangouts cancelled, and no sign-in codes. The sign-in screen says the same thing for a banned address as for any other; the explanation goes to the inbox, so the form can't be used to look up who is banned.
+  - **Staff can't be banned** until their role is removed, and nobody can ban themselves.
+  - **Survives deletion:** the ban list keeps the banned address after the account is deleted, or deleting would undo the ban. The privacy page says so. How long to keep it is an **owner/legal decision**; today it's kept until lifted.
+  - Overturning an appeal or unsuspending is refused while a ban is active. Lift the ban first.

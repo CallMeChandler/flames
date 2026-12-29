@@ -12,7 +12,6 @@ export default function DoubleDatesPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Spark"
         title="Double dates"
         subtitle="Two matches, one plan. Everyone has to say yes, and you can call it off any time."
       />
@@ -24,7 +23,7 @@ export default function DoubleDatesPage() {
         ) : !q.data?.items.length ? (
           <EmptyState
             title="No double dates yet"
-            body="Open a chat with a match and choose “Plan a double date” from the ⋯ menu."
+            body="Open a chat with a match and choose “Plan a double date” from its menu."
           />
         ) : (
           q.data.items.map((d) => <DoubleDateCard key={d.id} d={d} />)

@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { api } from "@/lib/client/api";
 import { EmptyState, ErrorState, LoadingList, PageHeader } from "@/components/ui/states";
+import { buttonClass } from "@/components/ui/button-class";
+import { Art } from "@/components/paper/sticker";
 import { Segmented } from "@/components/ui/segmented";
 import { ToggleChip } from "@/components/ui/chip";
 import { CampusMap, type Spot } from "@/components/hangouts/campus-map";
@@ -42,12 +44,9 @@ export default function HangoutsPage() {
     <div>
       <PageHeader
         title="Hangouts"
-        subtitle="Small plans at public campus spots."
+        subtitle="Small plans at campus spots. Tear off a tab to join one."
         right={
-          <Link
-            href="/hangouts/new"
-            className="bg-amber-ink dark:bg-amber inline-flex h-11 items-center rounded-2xl px-4 font-semibold text-white dark:text-[#151116]"
-          >
+          <Link href="/hangouts/new" className={buttonClass("primary")}>
             Host
           </Link>
         }
@@ -61,7 +60,7 @@ export default function HangoutsPage() {
             setSpot(null);
           }}
           options={[
-            { value: "feed", label: "Feed", tone: "hangout" },
+            { value: "feed", label: "Board", tone: "hangout" },
             { value: "map", label: "Map", tone: "hangout" },
             { value: "mine", label: "Mine", tone: "hangout" },
           ]}
@@ -97,7 +96,7 @@ export default function HangoutsPage() {
           At {spots.data?.items.find((s) => s.id === spot)?.name}
         </p>
       ) : null}
-      <div className="space-y-3 px-3">
+      <div className="space-y-7 px-4 pb-6">
         {view === "map" && !spot ? (
           <p className="text-ink-2 px-2 text-sm">Tap a spot to see what&apos;s happening there.</p>
         ) : q.isLoading ? (
@@ -106,17 +105,15 @@ export default function HangoutsPage() {
           <ErrorState error={q.error} onRetry={() => q.refetch()} />
         ) : !q.data?.items.length ? (
           <EmptyState
-            title={view === "mine" ? "No plans yet" : "Nothing planned yet"}
+            art={<Art name="pin" size={76} />}
+            title={view === "mine" ? "No plans yet" : "The board is empty"}
             body={
               view === "mine"
                 ? "Hangouts you host or join appear here."
-                : "Be the first — host something small."
+                : "Put up the first notice. A walk or a cup of chai is plenty."
             }
             action={
-              <Link
-                href="/hangouts/new"
-                className="bg-ink text-bg inline-flex h-11 items-center rounded-2xl px-5 font-medium"
-              >
+              <Link href="/hangouts/new" className={buttonClass("primary")}>
                 Host a hangout
               </Link>
             }

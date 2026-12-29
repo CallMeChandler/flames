@@ -9,6 +9,22 @@ export const LIKE_COMMENT_MAX = 280;
 export const PROMPT_ANSWER_MAX = 240;
 export const MESSAGE_MAX = 2000;
 
+/** Stickers you can stick on someone's photo or answer. The slug is stored with the like. */
+export const STICKERS = ["wah", "same", "chai", "cute", "lol", "more", "legend", "vibe"] as const;
+export type StickerSlug = (typeof STICKERS)[number];
+
+/** Reasons an admin can pick when banning an account or email address. */
+export const BAN_REASONS = [
+  { value: "harassment", label: "Harassment or threats" },
+  { value: "impersonation", label: "Fake profile or impersonation" },
+  { value: "underage", label: "Under 18" },
+  { value: "not_a_student", label: "Not a current student" },
+  { value: "sexual_misconduct", label: "Sexual misconduct" },
+  { value: "spam_scam", label: "Spam or scams" },
+  { value: "ban_evasion", label: "Came back after a ban" },
+  { value: "other", label: "Something else" },
+] as const;
+
 export const GENDERS = ["WOMAN", "MAN", "NONBINARY", "SELF_DESCRIBED"] as const;
 export const GENDER_LABEL: Record<(typeof GENDERS)[number], string> = {
   WOMAN: "Woman",
@@ -22,21 +38,21 @@ export type ModeKey = (typeof MODES)[number];
 export const MODE_COPY: Record<ModeKey, { name: string; blurb: string }> = {
   SPARK: {
     name: "Spark",
-    blurb: "Dating, built around photos and prompts. Matches only happen when it's mutual.",
+    blurb: "Dating. Put a sticker on someone's page; you only match if they like you back.",
   },
   CIRCLE: {
     name: "Circle",
-    blurb: "Find friends who share your interests. Strictly platonic — no romantic likes.",
+    blurb: "Find friends who share your interests. Strictly platonic, with no romantic likes.",
   },
   HANGOUTS: {
     name: "Hangouts",
-    blurb: "Join or host plans at campus spots, scheduled or spontaneous.",
+    blurb: "Join or host small plans at campus spots.",
   },
 };
 
 export const INTENTIONS = [
   { value: "long_term", label: "Something long-term" },
-  { value: "open", label: "Open — seeing where it goes" },
+  { value: "open", label: "Open to seeing where it goes" },
   { value: "casual", label: "Something casual" },
   { value: "unsure", label: "Still figuring it out" },
 ] as const;

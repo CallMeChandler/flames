@@ -1,4 +1,5 @@
 "use client";
+import { useConfirm } from "@/components/ui/confirm";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
@@ -70,7 +71,7 @@ export function PlanDoubleDate({
       ) : !friends.data?.items.length ? (
         <EmptyState
           title="Add a friend first"
-          body="Double dates are planned with a Circle friend. Find friends from Discover → Circle."
+          body="Double dates are planned with a Circle friend. Find friends from Friends in Discover."
         />
       ) : (
         <div className="space-y-4">
@@ -82,13 +83,13 @@ export function PlanDoubleDate({
                   <label
                     className={cn(
                       "bg-surface flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl p-3 ring-1",
-                      friendshipId === f.id ? "ring-coral-ink ring-2" : "ring-line",
+                      friendshipId === f.id ? "ring-pen ring-2" : "ring-line",
                     )}
                   >
                     <input
                       type="radio"
                       name="dd-friend"
-                      className="accent-coral-ink size-4"
+                      className="accent-pen size-4"
                       checked={friendshipId === f.id}
                       onChange={() => setFriendshipId(f.id)}
                     />
@@ -160,7 +161,7 @@ export type DoubleDateItem = {
 
 const STATUS: Record<DoubleDateItem["status"], string> = {
   PROPOSED: "Waiting for answers",
-  CONFIRMED: "On — everyone's in",
+  CONFIRMED: "It's on, everyone's in",
   DECLINED: "Not happening this time",
   CANCELLED: "Called off",
   EXPIRED: "Expired",
@@ -182,7 +183,7 @@ function SeatView({ s }: { s: Seat }) {
       <span className="min-w-0 truncate text-sm">
         {s.you ? "You" : (s.person?.displayName ?? s.placeholder)}
         {s.person && !s.you && s.response === "ACCEPTED" ? (
-          <span className="text-ink-3"> · in</span>
+          <span className="text-ink-3"> is in</span>
         ) : null}
       </span>
     </li>
@@ -191,6 +192,7 @@ function SeatView({ s }: { s: Seat }) {
 
 export function DoubleDateCard({ d }: { d: DoubleDateItem }) {
   const toast = useToast();
+  const confirm = useConfirm();
   const qc = useQueryClient();
   const [choosing, setChoosing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -207,7 +209,7 @@ export function DoubleDateCard({ d }: { d: DoubleDateItem }) {
       qc.invalidateQueries({ queryKey: ["double-dates"] });
       qc.invalidateQueries({ queryKey: ["conversations"] });
       setChoosing(false);
-      toast(body.accept ? "You're in" : "Declined — nobody is told it was you", "success");
+      toast(body.accept ? "You're in" : "Declined. Nobody is told it was you", "success");
     } catch (e) {
       toast(e instanceof Error ? e.message : "Something went wrong", "error");
     } finally {
@@ -215,16 +217,22 @@ export function DoubleDateCard({ d }: { d: DoubleDateItem }) {
     }
   }
   async function cancel() {
-    if (!confirm("Call off this double date for everyone?")) return;
+    if (
+      !(await confirm({
+        title: "Call off this double date?",
+        body: "The chat closes for all four of you.",
+        action: "Call it off",
+        danger: true,
+      }))
+    )
+      return;
     await api(`/api/double-dates/${d.id}/cancel`, { body: {} }).catch(() => {});
     qc.invalidateQueries({ queryKey: ["double-dates"] });
   }
   const open = d.status === "PROPOSED" || d.status === "CONFIRMED";
   return (
-    <article className="bg-surface ring-line rounded-[22px] p-5 ring-1">
-      <p className="text-ink-3 text-xs font-semibold tracking-[0.14em] uppercase">
-        {STATUS[d.status]}
-      </p>
+    <article className="bg-surface shadow-soft rounded-paper p-5">
+      <p className="text-ink-2 text-sm font-semibold">{STATUS[d.status]}</p>
       <ul className="mt-3 grid grid-cols-2 gap-3" aria-label="Who's going">
         {d.seats.map((s) => (
           <SeatView key={s.role} s={s} />
@@ -273,7 +281,7 @@ export function DoubleDateCard({ d }: { d: DoubleDateItem }) {
         {d.conversationId ? (
           <Link
             href={`/chats/${d.conversationId}`}
-            className="tap bg-coral-fill text-on-accent inline-flex items-center rounded-xl px-3.5 text-sm font-medium"
+            className="tap bg-pen-fill text-on-accent inline-flex items-center rounded-xl px-3.5 text-sm font-medium"
           >
             Open group chat
           </Link>
@@ -302,13 +310,13 @@ export function DoubleDateCard({ d }: { d: DoubleDateItem }) {
                   <label
                     className={cn(
                       "bg-surface flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl p-3 ring-1",
-                      matchId === m.id ? "ring-coral-ink ring-2" : "ring-line",
+                      matchId === m.id ? "ring-pen ring-2" : "ring-line",
                     )}
                   >
                     <input
                       type="radio"
                       name={`dd-match-${d.id}`}
-                      className="accent-coral-ink size-4"
+                      className="accent-pen size-4"
                       checked={matchId === m.id}
                       onChange={() => setMatchId(m.id)}
                     />

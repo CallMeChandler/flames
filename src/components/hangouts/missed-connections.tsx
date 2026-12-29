@@ -1,4 +1,5 @@
 "use client";
+import { useConfirm } from "@/components/ui/confirm";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
@@ -34,6 +35,7 @@ const MINE_STATUS: Record<NonNullable<Data["mine"]>["status"], string> = {
 /** Shown on a hangout page to its accepted attendees only (the API refuses everyone else). */
 export function MissedConnections({ hangoutId }: { hangoutId: string }) {
   const toast = useToast();
+  const confirm = useConfirm();
   const qc = useQueryClient();
   const key = ["missed-connections", hangoutId];
   const q = useQuery({
@@ -57,7 +59,7 @@ export function MissedConnections({ hangoutId }: { hangoutId: string }) {
   if (!d.canPost && !d.mine && !d.posts.length) return null;
   return (
     <section aria-labelledby="mc-title" className="space-y-3">
-      <h2 id="mc-title" className="text-ink-3 text-xs font-semibold tracking-[0.14em] uppercase">
+      <h2 id="mc-title" className="text-ink-2 text-sm font-semibold">
         Missed connections
       </h2>
       <p className="text-ink-2 text-sm">
@@ -65,7 +67,7 @@ export function MissedConnections({ hangoutId }: { hangoutId: string }) {
         who came. Describe the moment, not the person: no names, looks, clothes or contact details.
       </p>
       {d.posts.map((p) => (
-        <article key={p.id} className="bg-surface ring-line rounded-[22px] p-4 ring-1">
+        <article key={p.id} className="bg-surface shadow-soft rounded-paper p-4">
           <p className="whitespace-pre-wrap">“{p.body}”</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {p.myReply === "PENDING" ? (
@@ -82,7 +84,7 @@ export function MissedConnections({ hangoutId }: { hangoutId: string }) {
                 Withdraw “that might be me”
               </Button>
             ) : p.myReply === "ACCEPTED" ? (
-              <span className="text-ink-2 text-sm">You&apos;re connected — check Chats.</span>
+              <span className="text-ink-2 text-sm">You&apos;re connected. Check Chats.</span>
             ) : p.myReply ? null : (
               <Button
                 size="sm"
@@ -104,7 +106,7 @@ export function MissedConnections({ hangoutId }: { hangoutId: string }) {
         </article>
       ))}
       {d.mine ? (
-        <article className="bg-surface ring-line rounded-[22px] p-4 ring-1">
+        <article className="bg-surface shadow-soft rounded-paper p-4">
           <p className="text-ink-3 text-xs font-semibold">Your post</p>
           <p className="mt-1 whitespace-pre-wrap">“{d.mine.body}”</p>
           <p className="text-ink-2 mt-2 text-sm">{MINE_STATUS[d.mine.status]}</p>
@@ -130,7 +132,7 @@ export function MissedConnections({ hangoutId }: { hangoutId: string }) {
                         onClick={() =>
                           run(
                             () => api(`/api/missed-connections/${r.id}/accept`, { body: {} }),
-                            "Connected — say hi in Chats",
+                            "Connected. Say hi in Chats",
                           )
                         }
                       >
@@ -150,7 +152,7 @@ export function MissedConnections({ hangoutId }: { hangoutId: string }) {
                       </Button>
                     </>
                   ) : (
-                    <Link href="/chats" className="text-coral-ink text-sm font-medium">
+                    <Link href="/chats" className="text-pen text-sm font-medium">
                       Chat
                     </Link>
                   )}
@@ -162,13 +164,13 @@ export function MissedConnections({ hangoutId }: { hangoutId: string }) {
             size="sm"
             variant="ghost"
             className="mt-2"
-            onClick={() =>
-              confirm("Delete your post?") &&
-              run(
-                () => api(`/api/missed-connections/${d.mine!.id}/delete`, { body: {} }),
-                "Deleted",
-              )
-            }
+            onClick={async () => {
+              if (await confirm({ title: "Delete your post?", action: "Delete", danger: true }))
+                await run(
+                  () => api(`/api/missed-connections/${d.mine!.id}/delete`, { body: {} }),
+                  "Deleted",
+                );
+            }}
           >
             Delete post
           </Button>

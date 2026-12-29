@@ -1,4 +1,6 @@
 "use client";
+import { CaretRight } from "@phosphor-icons/react";
+import { useConfirm } from "@/components/ui/confirm";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -47,6 +49,7 @@ function readTheme(): "system" | "light" | "dark" {
 export default function SettingsPage() {
   const router = useRouter();
   const toast = useToast();
+  const confirm = useConfirm();
   const qc = useQueryClient();
   const me = useQuery({ queryKey: ["me"], queryFn: () => api<Me>("/api/me") });
   const theme = useSyncExternalStore(subscribeTheme, readTheme, () => "system" as const);
@@ -70,7 +73,14 @@ export default function SettingsPage() {
   }
   async function pause() {
     const paused = me.data?.profile?.status === "PAUSED";
-    if (!paused && !confirm("Pause your account? You'll be hidden everywhere until you resume."))
+    if (
+      !paused &&
+      !(await confirm({
+        title: "Pause your account?",
+        body: "You'll be hidden everywhere until you come back.",
+        action: "Pause",
+      }))
+    )
       return;
     await api("/api/account", { body: { action: paused ? "resume" : "pause" } }).catch((e) =>
       toast(e.message, "error"),
@@ -87,10 +97,7 @@ export default function SettingsPage() {
       <PageHeader title="Settings" />
       <div className="space-y-6 px-5 pb-10">
         <section aria-labelledby="modes-h">
-          <h2
-            id="modes-h"
-            className="text-ink-3 mb-2 text-xs font-semibold tracking-[0.14em] uppercase"
-          >
+          <h2 id="modes-h" className="mb-3 text-lg font-semibold">
             Modes
           </h2>
           <Card className="divide-line divide-y py-1">
@@ -131,10 +138,7 @@ export default function SettingsPage() {
           </Card>
         </section>
         <section aria-labelledby="ap-h">
-          <h2
-            id="ap-h"
-            className="text-ink-3 mb-2 text-xs font-semibold tracking-[0.14em] uppercase"
-          >
+          <h2 id="ap-h" className="mb-3 text-lg font-semibold">
             Appearance
           </h2>
           <Segmented
@@ -149,10 +153,7 @@ export default function SettingsPage() {
           />
         </section>
         <section aria-labelledby="el-h">
-          <h2
-            id="el-h"
-            className="text-ink-3 mb-2 text-xs font-semibold tracking-[0.14em] uppercase"
-          >
+          <h2 id="el-h" className="mb-3 text-lg font-semibold">
             Eligibility
           </h2>
           <Card className="space-y-1 text-[15px]">
@@ -173,7 +174,7 @@ export default function SettingsPage() {
         </section>
         <nav
           aria-label="More settings"
-          className="bg-surface ring-line overflow-hidden rounded-[22px] ring-1"
+          className="bg-surface shadow-soft rounded-paper overflow-hidden"
         >
           {LINKS.map(([s, label]) => (
             <Link
@@ -182,9 +183,7 @@ export default function SettingsPage() {
               className="border-line hover:bg-surface-2 flex min-h-14 items-center justify-between border-b px-5 last:border-0"
             >
               <span className={s === "delete" ? "text-danger-ink" : ""}>{label}</span>
-              <span aria-hidden className="text-ink-3">
-                →
-              </span>
+              <CaretRight size={18} weight="bold" className="text-ink-3" aria-hidden />
             </Link>
           ))}
           <Link
@@ -192,9 +191,7 @@ export default function SettingsPage() {
             className="border-line hover:bg-surface-2 flex min-h-14 items-center justify-between border-t px-5"
           >
             <span>Community guidelines & safety</span>
-            <span aria-hidden className="text-ink-3">
-              →
-            </span>
+            <CaretRight size={18} weight="bold" className="text-ink-3" aria-hidden />
           </Link>
         </nav>
         <div className="grid gap-3">

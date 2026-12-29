@@ -1,4 +1,5 @@
 "use client";
+import { buttonClass } from "@/components/ui/button-class";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { api } from "@/lib/client/api";
@@ -14,7 +15,7 @@ export default function FriendsPage() {
   const q = useQuery({ queryKey: ["friends"], queryFn: () => api<{ items: F[] }>("/api/friends") });
   return (
     <div>
-      <PageHeader eyebrow="Circle" title="Friends" />
+      <PageHeader title="Friends" />
       <div className="px-3">
         {q.isLoading ? (
           <LoadingList />
@@ -25,10 +26,7 @@ export default function FriendsPage() {
             title="No friends yet"
             body="Send a friend request from Circle discovery."
             action={
-              <Link
-                href="/discover"
-                className="bg-violet-ink inline-flex h-11 items-center rounded-2xl px-5 font-medium text-white"
-              >
+              <Link href="/discover" className={buttonClass("circle", "md")}>
                 Discover in Circle
               </Link>
             }
@@ -52,7 +50,7 @@ export default function FriendsPage() {
                     <span className="bg-surface-2 size-12 rounded-2xl" />
                   )}
                   <span className="flex-1 font-semibold">{f.profile.displayName}</span>
-                  <span className="text-violet-ink text-sm">Message →</span>
+                  <span className="text-violet-ink text-sm">Message</span>
                 </Link>
               </li>
             ))}

@@ -1,53 +1,52 @@
 "use client";
-import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  AnimatePresence,
-  motion,
-  useMotionValue,
-  useMotionValueEvent,
-  useReducedMotion,
-  useTransform,
-  type MotionValue,
-} from "motion/react";
+  Asterisk,
+  CirclesThree,
+  EyeSlash,
+  UserPlus,
+  Users,
+  type Icon,
+} from "@phosphor-icons/react";
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Aura } from "@/components/motion/aura";
-import { Mark } from "@/components/brand/mark";
-import { cn } from "@/components/ui/cn";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { api } from "@/lib/client/api";
 import { Segmented } from "@/components/ui/segmented";
-import { Button, IconButton } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
 import { Field, Textarea } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
 import { useToast } from "@/components/ui/toast";
-import { LIKE_COMMENT_MAX } from "@/lib/validation/domain";
+import { Art } from "@/components/paper/sticker";
+import type { StickerSlug } from "@/lib/validation/domain";
+import { BookPage, type PageHandle } from "./page-turn";
 import { ProfileView } from "./profile-view";
 import { ProfileMenu } from "./profile-menu";
-import type { LikeTarget, ProfileCard } from "./types";
+import { FlipBack, PageCorner, StickerTray, type Draft } from "./sticker-tray";
+import { targetKey, type LikeTarget, type ProfileCard } from "./types";
 
 type Me = { modes: { mode: string; enabled: boolean; paused: boolean }[] };
 type Page = { items: ProfileCard[]; nextCursor: string | null };
+type Mode = "SPARK" | "CIRCLE";
 
 export function DiscoverView() {
   const me = useQuery({ queryKey: ["me"], queryFn: () => api<Me>("/api/me") });
   const enabled = (m: string) =>
     me.data?.modes.some((x) => x.mode === m && x.enabled && !x.paused) ?? false;
   const available = (["SPARK", "CIRCLE"] as const).filter(enabled);
-  const [mode, setMode] = useState<"SPARK" | "CIRCLE" | null>(null);
+  const [mode, setMode] = useState<Mode | null>(null);
   const active = mode && available.includes(mode) ? mode : (available[0] ?? null);
 
   if (me.isLoading) return <DiscoverSkeleton />;
   if (!active)
     return (
       <EmptyState
-        title="Discovery is off"
-        body="Turn on Spark or Circle in Settings to discover people. Hangouts works on its own."
+        title="Your book is closed"
+        body="Turn on Spark or Circle in Settings to meet people. Hangouts works on its own."
         action={
-          <Link
-            href="/settings"
-            className="bg-ink text-bg inline-flex h-11 items-center rounded-2xl px-5 font-medium"
-          >
+          <Link href="/settings" className={buttonClass("primary")}>
             Open settings
           </Link>
         }
@@ -55,8 +54,8 @@ export function DiscoverView() {
     );
   return (
     <div>
-      <div className="flex items-center justify-between gap-3 px-5 pt-3 pb-4">
-        <h1 className="display text-[2rem] font-semibold">
+      <div className="flex items-center justify-between gap-3 px-5 pt-2 pb-3">
+        <h1 className="display text-[2.5rem] leading-none">
           {active === "SPARK" ? "Spark" : "Circle"}
         </h1>
         {available.length > 1 ? (
@@ -65,113 +64,59 @@ export function DiscoverView() {
             value={active}
             onChange={setMode}
             options={[
-              { value: "SPARK", label: "Spark", tone: "spark" },
-              { value: "CIRCLE", label: "Circle", tone: "circle" },
+              { value: "SPARK", label: "Dating", tone: "spark" },
+              { value: "CIRCLE", label: "Friends", tone: "circle" },
             ]}
           />
         ) : null}
       </div>
-      {active === "SPARK" ? (
-        <div className="mb-4 flex gap-2 px-5">
-          <Link
-            href="/crush"
-            className="tap bg-surface ring-line hover:bg-surface-2 inline-flex items-center gap-2 rounded-full px-4 text-sm font-semibold ring-1"
-          >
-            <span aria-hidden>✻</span> Crush list
-          </Link>
-          <Link
-            href="/game"
-            className="tap bg-surface ring-line hover:bg-surface-2 inline-flex items-center gap-2 rounded-full px-4 text-sm font-semibold ring-1"
-          >
-            FLAMES game
-          </Link>
-        </div>
-      ) : (
-        <div className="mb-4 flex gap-2 px-5">
-          <Link
-            href="/friends"
-            className="tap bg-surface ring-line hover:bg-surface-2 inline-flex items-center rounded-full px-4 text-sm font-semibold ring-1"
-          >
-            Friends
-          </Link>
-          <Link
-            href="/circles"
-            className="tap bg-surface ring-line hover:bg-surface-2 inline-flex items-center rounded-full px-4 text-sm font-semibold ring-1"
-          >
-            Interest circles
-          </Link>
-        </div>
-      )}
-      {active === "SPARK" ? <DailySpark /> : null}
-      <Stack key={active} mode={active} />
+      <nav aria-label="More in this mode" className="mb-4 flex gap-2 px-5">
+        {active === "SPARK" ? (
+          <>
+            <SideLink href="/crush" icon={EyeSlash} label="Crush list" />
+            <SideLink href="/game" icon={Asterisk} label="Play FLAMES" />
+          </>
+        ) : (
+          <>
+            <SideLink href="/friends" icon={Users} label="My friends" />
+            <SideLink href="/circles" icon={CirclesThree} label="Interest circles" />
+          </>
+        )}
+      </nav>
+      <Book key={active} mode={active} />
     </div>
   );
 }
 
-function DailySpark() {
-  const q = useQuery({
-    queryKey: ["daily-spark"],
-    queryFn: () => api<{ profile: ProfileCard | null }>("/api/daily-spark"),
-  });
-  const [open, setOpen] = useState(false);
-  const reduce = useReducedMotion();
-  const p = q.data?.profile;
-  if (!p) return null;
+function SideLink({ href, icon: I, label }: { href: string; icon: Icon; label: string }) {
   return (
-    <div className="px-5 pb-4">
-      <motion.button
-        onClick={() => setOpen(true)}
-        initial={reduce ? false : { opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        whileTap={{ scale: 0.98 }}
-        className="bg-ink text-bg shadow-lift relative flex w-full items-center gap-4 overflow-hidden rounded-[24px] p-3 pr-5 text-left"
-      >
-        <Aura seed={p.userId} intensity={0.45} />
-        <span className="pulse-ring relative size-14 shrink-0 rounded-2xl">
-          {p.photos[0] ? (
-            <img src={p.photos[0].url} alt="" className="size-14 rounded-2xl object-cover" />
-          ) : null}
-        </span>
-        <span className="relative min-w-0 flex-1">
-          <span className="text-peach block text-xs font-semibold tracking-[0.14em] uppercase dark:text-[#95480a]">
-            Today&apos;s Daily Spark
-          </span>
-          <span className="display block truncate text-xl font-semibold">
-            {p.displayName}, {p.age}
-          </span>
-        </span>
-        <motion.span
-          aria-hidden
-          className="relative"
-          animate={reduce ? undefined : { x: [0, 4, 0] }}
-          transition={{ repeat: Infinity, duration: 1.8, ease: "easeInOut" }}
-        >
-          →
-        </motion.span>
-      </motion.button>
-      <Sheet
-        open={open}
-        onOpenChange={setOpen}
-        title="Daily Spark"
-        description="One thoughtful suggestion a day, based on what you've shared. Not a compatibility guarantee."
-      >
-        <ProfileView p={p} />
-      </Sheet>
-    </div>
+    <Link href={href} className={buttonClass("secondary", "sm")}>
+      <I size={18} weight="bold" aria-hidden />
+      {label}
+    </Link>
   );
 }
 
-const SWIPE = 110;
-
-function Stack({ mode }: { mode: "SPARK" | "CIRCLE" }) {
+/**
+ * The book of people. The next sheet is always mounted underneath, so turning a page reveals a
+ * person who's already there. A sticker sends a like; turning the page moves on without one.
+ */
+function Book({ mode }: { mode: Mode }) {
   const toast = useToast();
   const qc = useQueryClient();
   const [done, setDone] = useState<Set<string>>(new Set());
-  const [target, setTarget] = useState<{ p: ProfileCard; t: LikeTarget } | null>(null);
-  const [requestFor, setRequestFor] = useState<ProfileCard | null>(null);
-  const [exitDir, setExitDir] = useState<1 | -1>(-1);
+  /** Someone brought to the front: today's pick, or a page that was turned back. */
+  const [front, setFront] = useState<{ p: ProfileCard; back: boolean } | null>(null);
+  const [last, setLast] = useState<ProfileCard | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [over, setOver] = useState<string | null>(null);
   const [photoAt, setPhotoAt] = useState<{ id: string; i: number } | null>(null);
-  const drag = useMotionValue(0);
+  const [requestFor, setRequestFor] = useState<ProfileCard | null>(null);
+  const [busy, setBusy] = useState(false);
+  const page = useRef<PageHandle | null>(null);
+  const turning = useRef(false);
+  const onHandle = useCallback((h: PageHandle) => (page.current = h), []);
+
   const q = useInfiniteQuery({
     queryKey: ["discover", mode],
     queryFn: ({ pageParam }) =>
@@ -179,342 +124,299 @@ function Stack({ mode }: { mode: "SPARK" | "CIRCLE" }) {
         `/api/discover?mode=${mode}${pageParam ? `&cursor=${encodeURIComponent(pageParam)}` : ""}`,
       ),
     initialPageParam: null as string | null,
-    getNextPageParam: (last) => last.nextCursor,
+    getNextPageParam: (l) => l.nextCursor,
+    // The order of the book shouldn't change while someone is reading it.
+    refetchOnWindowFocus: false,
+    staleTime: Infinity,
+    gcTime: 0, // leaving and coming back starts from a fresh, already-filtered list
   });
-  const queue = useMemo(
-    () => (q.data?.pages.flatMap((p) => p.items) ?? []).filter((p) => !done.has(p.userId)),
-    [q.data, done],
-  );
+  const daily = useQuery({
+    queryKey: ["daily-spark"],
+    queryFn: () => api<{ profile: ProfileCard | null }>("/api/daily-spark"),
+    enabled: mode === "SPARK",
+  });
+  const queue = useMemo(() => {
+    const rest = (q.data?.pages.flatMap((x) => x.items) ?? []).filter(
+      (p) => !done.has(p.userId) && p.userId !== front?.p.userId,
+    );
+    return front ? [front.p, ...rest] : rest;
+  }, [q.data, done, front]);
   const current = queue[0];
-  const next = queue[1];
-  // Photo position belongs to the person on top; a new card starts at their first photo.
-  const photo = photoAt && photoAt.id === current?.userId ? photoAt.i : 0;
-  const setPhoto = (i: number) => current && setPhotoAt({ id: current.userId, i });
   useEffect(() => {
     if (queue.length <= 2 && q.hasNextPage && !q.isFetchingNextPage) q.fetchNextPage();
   }, [queue.length, q]);
-  useEffect(() => {
-    drag.set(0);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }, [current?.userId, drag]);
-  const advance = (id: string, dir: 1 | -1 = -1) => {
-    setExitDir(dir);
+
+  const remove = (id: string) => {
     setDone((s) => new Set(s).add(id));
+    setFront((f) => (f?.p.userId === id ? null : f));
+    setDraft(null);
+    window.scrollTo({ top: 0 });
   };
 
-  async function pass(id: string) {
-    advance(id, -1);
-    api("/api/passes", { body: { targetId: id, mode } }).catch(() =>
-      toast("Couldn't save that — it may show again.", "error"),
+  /** Turns the sheet over, then drops it from the pile. */
+  async function turnPage(p: ProfileCard, velocity = 0) {
+    if (turning.current) return false;
+    turning.current = true;
+    await page.current?.finish(velocity);
+    remove(p.userId);
+    turning.current = false;
+    return true;
+  }
+  async function skip(p: ProfileCard, velocity = 0) {
+    if (!(await turnPage(p, velocity))) return;
+    setLast(p);
+    api("/api/passes", { body: { targetId: p.userId, mode } }).catch(() =>
+      toast("That didn't save, so you may see them again.", "error"),
     );
   }
+  async function flipBack() {
+    if (!last || turning.current) return;
+    const p = last;
+    setLast(null);
+    setDone((s) => {
+      const n = new Set(s);
+      n.delete(p.userId);
+      return n;
+    });
+    setDraft(null);
+    setFront({ p, back: true });
+    window.scrollTo({ top: 0 });
+    api("/api/passes", { method: "DELETE", body: { targetId: p.userId, mode } }).catch(() => {});
+  }
 
-  async function quickLike(p: ProfileCard, t: LikeTarget) {
+  const photoIndex = photoAt && photoAt.id === current?.userId ? photoAt.i : 0;
+
+  /** Stuck without dragging: lands on the given spot, or the photo that's showing. */
+  function stickOn(slug: StickerSlug, target?: LikeTarget) {
+    if (!current) return;
+    const photo = current.photos[Math.min(photoIndex, current.photos.length - 1)];
+    const to = target ?? draft?.target ?? (photo ? { kind: "photo" as const, id: photo.id } : null);
+    if (!to) return;
+    const keep = draft && targetKey(draft.target) === targetKey(to) ? draft.sticker : null;
+    setDraft({
+      target: to,
+      sticker: {
+        slug,
+        x: keep?.x ?? (to.kind === "photo" ? 70 : 82),
+        y: keep?.y ?? (to.kind === "photo" ? 34 : 12),
+      },
+    });
+  }
+
+  async function send(note: string) {
+    if (!current || !draft) return;
+    const p = current;
+    setBusy(true);
     try {
       const r = await api<{ status: string }>("/api/likes", {
         body: {
           recipientId: p.userId,
-          ...(t.kind === "photo" ? { targetPhotoId: t.id } : { targetPromptAnswerId: t.id }),
+          ...(draft.target.kind === "photo"
+            ? { targetPhotoId: draft.target.id }
+            : { targetPromptAnswerId: draft.target.id }),
+          comment: note || undefined,
+          sticker: draft.sticker,
         },
       });
-      setTimeout(() => advance(p.userId, 1), 420);
       if (r.status === "matched") qc.invalidateQueries({ queryKey: ["reveals"] });
-      else toast(`Spark sent to ${p.displayName}`, "success");
+      else toast(`Sent to ${p.displayName}`, "success");
+      setLast(null);
+      await turnPage(p);
     } catch (e) {
-      toast(e instanceof Error ? e.message : "Couldn't send", "error");
+      toast(e instanceof Error ? e.message : "That didn't send. Try again.", "error");
+    } finally {
+      setBusy(false);
     }
   }
 
-  function swipeRight(p: ProfileCard) {
-    if (mode === "CIRCLE") return setRequestFor(p);
-    const ph = p.photos[Math.min(photo, p.photos.length - 1)];
-    if (ph) setTarget({ p, t: { kind: "photo", id: ph.id, url: ph.url } });
-  }
-
-  if (q.isLoading) return <DiscoverSkeleton />;
+  // Wait for both, so today's pick can't push the page down while someone is aiming a sticker.
+  if (q.isLoading || daily.isLoading) return <DiscoverSkeleton />;
   if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   if (!current)
     return (
-      <EmptyState
-        title="You're all caught up"
-        body={
-          mode === "SPARK"
-            ? "No one new right now. Check back later, or widen your preferences."
-            : "No new people right now. Try joining an interest circle."
-        }
-        action={
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setDone(new Set());
-              qc.invalidateQueries({ queryKey: ["discover", mode] });
-            }}
-          >
-            Refresh
-          </Button>
-        }
-      />
+      <div>
+        <EmptyState
+          title="That's everyone"
+          body={
+            mode === "SPARK"
+              ? "You've read the whole book. New people join all the time, or you can widen who you see in Settings."
+              : "You've met everyone here for now. An interest circle is a good next stop."
+          }
+          action={
+            <div className="flex flex-wrap justify-center gap-2">
+              {last ? (
+                <Button variant="secondary" onClick={flipBack}>
+                  Go back to {last.displayName}
+                </Button>
+              ) : null}
+              <Button
+                onClick={() => {
+                  setDone(new Set());
+                  setLast(null);
+                  void qc.resetQueries({ queryKey: ["discover", mode] });
+                }}
+              >
+                Check again
+              </Button>
+            </div>
+          }
+        />
+      </div>
     );
 
   return (
     <div className="px-3">
-      <div className="relative">
-        {next ? <Peek p={next} drag={drag} /> : null}
-        <AnimatePresence mode="popLayout" initial={false} custom={exitDir}>
-          <DeckCard
-            key={current.userId}
-            drag={drag}
-            tone={mode === "SPARK" ? "spark" : "circle"}
-            onPass={() => pass(current.userId)}
-            onRight={() => swipeRight(current)}
+      {mode === "SPARK" ? (
+        <TodaysPick
+          p={daily.data?.profile ?? null}
+          hidden={(id) => done.has(id) || current.userId === id}
+          onOpen={(p) => {
+            setDraft(null);
+            setFront({ p, back: true });
+          }}
+        />
+      ) : null}
+      <div className="relative overflow-x-clip pb-[150px]">
+        <AnimatePresence>
+          {last && !draft ? (
+            <motion.div
+              key={last.userId}
+              className="absolute top-3 left-3 z-20"
+              initial={{ opacity: 0, x: -16 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -10 }}
+            >
+              <FlipBack name={last.displayName} onClick={flipBack} />
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
+        {queue.slice(0, 2).map((p, i) => (
+          <BookPage
+            key={p.userId}
+            current={i === 0}
+            arriving={i === 0 && front?.back && front.p.userId === p.userId}
+            onHandle={onHandle}
           >
             <ProfileView
-              p={current}
-              hero="deck"
-              tone={mode === "SPARK" ? "spark" : "circle"}
-              photoIndex={photo}
-              onPhotoIndex={setPhoto}
-              onLike={mode === "SPARK" ? (t) => setTarget({ p: current, t }) : undefined}
-              onQuickLike={mode === "SPARK" ? (t) => quickLike(current, t) : undefined}
+              p={p}
+              photoIndex={i === 0 ? photoIndex : 0}
+              onPhotoIndex={(n) => {
+                setPhotoAt({ id: p.userId, i: n });
+                if (draft?.target.kind === "photo") setDraft(null);
+              }}
+              placed={
+                i === 0 && draft
+                  ? { target: targetKey(draft.target), sticker: draft.sticker }
+                  : null
+              }
+              over={i === 0 ? over : null}
+              onStick={
+                mode === "SPARK" ? (t) => stickOn(draft?.sticker.slug ?? "cute", t) : undefined
+              }
               menu={
                 <ProfileMenu
-                  userId={current.userId}
-                  name={current.displayName}
+                  userId={p.userId}
+                  name={p.displayName}
                   mode={mode}
-                  onRemoved={() => advance(current.userId)}
+                  onRemoved={() => {
+                    setLast(null);
+                    remove(p.userId);
+                  }}
                 />
               }
             />
-          </DeckCard>
-        </AnimatePresence>
+          </BookPage>
+        ))}
       </div>
-      <div className="pointer-events-none sticky bottom-[calc(96px+env(safe-area-inset-bottom))] z-30 mt-4 flex items-center justify-between px-2">
-        <motion.div whileTap={{ scale: 0.88, rotate: -12 }} className="pointer-events-auto">
-          <IconButton
-            label={`Pass on ${current.displayName}`}
-            tone="raised"
-            className="size-16 text-2xl"
-            onClick={() => pass(current.userId)}
-          >
-            ✕
-          </IconButton>
-        </motion.div>
-        <p className="text-ink-3 bg-bg/70 hidden rounded-full px-3 py-1 text-xs backdrop-blur sm:block">
-          Drag the card · ← pass · → {mode === "SPARK" ? "like" : "add friend"}
-        </p>
-        {mode === "CIRCLE" ? (
-          <Button
-            variant="circle"
-            size="lg"
-            className="shadow-lift pointer-events-auto"
-            onClick={() => setRequestFor(current)}
-          >
-            Add friend
-          </Button>
-        ) : (
-          <span className="size-16" aria-hidden />
-        )}
-      </div>
-      <LikeComposer
-        target={target}
-        onClose={() => setTarget(null)}
-        onSent={(id) => advance(id, 1)}
-      />
+
+      {/* In a portal so the page-enter transform can't unpin it from the screen. */}
+      {createPortal(
+        <div className="pointer-events-none fixed inset-x-0 bottom-[calc(62px+env(safe-area-inset-bottom))] z-30 mx-auto max-w-lg px-2 md:max-w-xl">
+          <div className="bg-surface shadow-lift pointer-events-auto flex items-start gap-2 rounded-[22px] p-2 pb-5">
+            {mode === "SPARK" ? (
+              <StickerTray
+                key={current.userId}
+                draft={draft}
+                name={current.displayName}
+                busy={busy}
+                onOver={setOver}
+                onDrop={setDraft}
+                onPick={(slug) => stickOn(slug)}
+                onPeel={() => setDraft(null)}
+                onSend={send}
+              />
+            ) : (
+              <div className="flex-1 self-center px-1">
+                <Button variant="circle" size="lg" block onClick={() => setRequestFor(current)}>
+                  <UserPlus size={22} weight="bold" aria-hidden />
+                  Add friend
+                </Button>
+              </div>
+            )}
+            {!draft ? (
+              <PageCorner
+                label={`Next page, after ${current.displayName}`}
+                onTurn={() => skip(current)}
+                onPull={(t) => !turning.current && page.current?.turn.set(t)}
+                onRelease={(t, v) => {
+                  if (t > 0.32 || v > 1.6) void skip(current, Math.max(0, v));
+                  else page.current?.settle();
+                }}
+              />
+            ) : null}
+          </div>
+        </div>,
+        document.body,
+      )}
+
       <FriendComposer
         person={requestFor}
         onClose={() => setRequestFor(null)}
-        onSent={(id) => advance(id, 1)}
+        onSent={() => {
+          setLast(null);
+          void turnPage(current);
+        }}
       />
     </div>
   );
 }
 
-/**
- * The draggable top card. Flick left to pass, right to like (Spark) or add (Circle). The card
- * tilts with the drag and the edge glows to show what letting go will do. Buttons do the same.
- */
-function DeckCard({
-  children,
-  drag,
-  tone,
-  onPass,
-  onRight,
+/** One suggestion a day, folded up and clipped to the top of the book. */
+function TodaysPick({
+  p,
+  hidden,
+  onOpen,
 }: {
-  children: ReactNode;
-  drag: MotionValue<number>;
-  tone: "spark" | "circle";
-  onPass: () => void;
-  onRight: () => void;
+  p: ProfileCard | null;
+  hidden: (id: string) => boolean;
+  onOpen: (p: ProfileCard) => void;
 }) {
-  const reduce = useReducedMotion();
-  const x = useMotionValue(0);
-  const rotate = useTransform(x, [-320, 320], [-9, 9]);
-  const passGlow = useTransform(x, [-SWIPE, -24], [1, 0]);
-  const likeGlow = useTransform(x, [24, SWIPE], [0, 1]);
-  const markSpin = useTransform(x, [0, SWIPE], [-90, 0]);
-  const dragged = useRef(false);
-  useMotionValueEvent(x, "change", (v) => drag.set(v));
   return (
-    <motion.div
-      custom={1}
-      variants={{
-        exit: (dir: 1 | -1) =>
-          reduce
-            ? { opacity: 0, transition: { duration: 0.15 } }
-            : {
-                x: dir * 520,
-                rotate: dir * 22,
-                opacity: 0,
-                transition: { duration: 0.42, ease: [0.4, 0, 0.6, 1] },
-              },
-      }}
-      initial={reduce ? { opacity: 0 } : { opacity: 0, y: 26, scale: 0.96 }}
-      animate={{
-        opacity: 1,
-        y: 0,
-        scale: 1,
-        transition: { type: "spring", stiffness: 300, damping: 30 },
-      }}
-      exit="exit"
-      style={{ x, rotate, touchAction: "pan-y" }}
-      drag={reduce ? false : "x"}
-      dragDirectionLock
-      dragSnapToOrigin
-      dragElastic={0.9}
-      onDragStart={() => {
-        dragged.current = true;
-      }}
-      onDragEnd={(_, info) => {
-        setTimeout(() => (dragged.current = false), 0);
-        const power = info.offset.x + info.velocity.x * 0.18;
-        if (power < -SWIPE) onPass();
-        else if (power > SWIPE) onRight();
-      }}
-      onClickCapture={(e) => {
-        if (dragged.current) {
-          e.stopPropagation();
-          e.preventDefault();
-        }
-      }}
-      className="relative z-10 origin-[50%_90%] will-change-transform"
-    >
-      {children}
-      {/* drag feedback, over the photo */}
-      <motion.div
-        aria-hidden
-        style={{ opacity: passGlow }}
-        className="pointer-events-none absolute inset-x-0 top-0 z-20 aspect-[4/5] rounded-[30px] bg-[linear-gradient(90deg,rgba(21,17,22,.55),transparent_60%)]"
-      >
-        <span className="display absolute top-10 left-6 -rotate-6 rounded-2xl border-2 border-white/90 px-4 py-1.5 text-2xl font-semibold text-white">
-          Not now
-        </span>
-      </motion.div>
-      <motion.div
-        aria-hidden
-        style={{ opacity: likeGlow }}
-        className={cn(
-          "pointer-events-none absolute inset-x-0 top-0 z-20 aspect-[4/5] rounded-[30px]",
-          tone === "spark"
-            ? "bg-[linear-gradient(270deg,rgba(255,65,108,.55),transparent_60%)]"
-            : "bg-[linear-gradient(270deg,rgba(167,139,250,.6),transparent_60%)]",
-        )}
-      >
-        <motion.span className="absolute top-8 right-6 block" style={{ rotate: markSpin }}>
-          <Mark size={64} variant="inverse" title="" />
-        </motion.span>
-      </motion.div>
-    </motion.div>
-  );
-}
-
-/** The next person's photo waiting behind the top card; it grows as you drag. */
-function Peek({ p, drag }: { p: ProfileCard; drag: MotionValue<number> }) {
-  const scale = useTransform(drag, (v) => 0.92 + Math.min(Math.abs(v) / 260, 1) * 0.08);
-  const y = useTransform(drag, (v) => 18 - Math.min(Math.abs(v) / 260, 1) * 18);
-  const opacity = useTransform(drag, (v) => 0.55 + Math.min(Math.abs(v) / 260, 1) * 0.45);
-  const photo = p.photos[0];
-  return (
-    <motion.div
-      aria-hidden
-      style={{ scale, y, opacity }}
-      className="bg-surface-2 shadow-soft absolute inset-x-0 top-0 aspect-[4/5] overflow-hidden rounded-[30px]"
-    >
-      {photo ? <img src={photo.url} alt="" className="size-full object-cover" /> : null}
-    </motion.div>
-  );
-}
-
-function LikeComposer({
-  target,
-  onClose,
-  onSent,
-}: {
-  target: { p: ProfileCard; t: LikeTarget } | null;
-  onClose: () => void;
-  onSent: (id: string) => void;
-}) {
-  const [comment, setComment] = useState("");
-  const [busy, setBusy] = useState(false);
-  const toast = useToast();
-  const qc = useQueryClient();
-  async function send() {
-    if (!target) return;
-    setBusy(true);
-    try {
-      const r = await api<{ status: string }>("/api/likes", {
-        body: {
-          recipientId: target.p.userId,
-          ...(target.t.kind === "photo"
-            ? { targetPhotoId: target.t.id }
-            : { targetPromptAnswerId: target.t.id }),
-          comment: comment.trim() || undefined,
-        },
-      });
-      onSent(target.p.userId);
-      onClose();
-      setComment("");
-      if (r.status === "matched") qc.invalidateQueries({ queryKey: ["reveals"] });
-      else toast(`Like sent to ${target.p.displayName}`, "success");
-    } catch (e) {
-      toast(e instanceof Error ? e.message : "Couldn't send", "error");
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <Sheet
-      open={!!target}
-      onOpenChange={(o) => !o && onClose()}
-      title={target ? `Like ${target.p.displayName}` : ""}
-      description="Add a comment to stand out (optional)."
-    >
-      {target ? (
-        <div className="space-y-4">
-          {target.t.kind === "photo" ? (
-            <img src={target.t.url} alt="" className="mx-auto max-h-56 rounded-2xl object-cover" />
-          ) : (
-            <div className="bg-surface ring-line rounded-2xl p-4 ring-1">
-              <p className="text-ink-2 text-sm">{target.t.question}</p>
-              <p className="display mt-1 text-xl">{target.t.answer}</p>
-            </div>
-          )}
-          <Field label="Comment" hint={`${comment.length}/${LIKE_COMMENT_MAX}`}>
-            {(p) => (
-              <Textarea
-                {...p}
-                value={comment}
-                maxLength={LIKE_COMMENT_MAX}
-                onChange={(e) => setComment(e.target.value)}
-                placeholder="Say something specific…"
-              />
-            )}
-          </Field>
-          <Button block size="lg" loading={busy} onClick={send}>
-            Send like
-          </Button>
-        </div>
+    <AnimatePresence initial={false}>
+      {p && !hidden(p.userId) ? (
+        <motion.div
+          key={p.userId}
+          exit={{ opacity: 0, height: 0 }}
+          transition={{ duration: 0.25 }}
+          className="overflow-hidden px-2"
+        >
+          <button
+            type="button"
+            onClick={() => onOpen(p)}
+            className="on-paper bg-chart-yellow shadow-soft mt-1 mb-4 flex w-full items-center gap-3 rounded-[6px] py-2.5 pr-4 pl-3 text-left transition-transform duration-150 hover:-rotate-1 active:scale-[0.98]"
+          >
+            <Art name="clip" size={34} className="-mt-5" />
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">Someone was picked for you today</span>
+              <span className="text-ink-2 block text-sm">
+                Based on what you both wrote. A new one comes tomorrow.
+              </span>
+            </span>
+            <span className="hand text-pen text-xl font-bold">Open</span>
+          </button>
+        </motion.div>
       ) : null}
-    </Sheet>
+    </AnimatePresence>
   );
 }
 
@@ -557,7 +459,7 @@ function FriendComposer({
       open={!!person}
       onOpenChange={(o) => !o && onClose()}
       title={person ? `Add ${person.displayName} as a friend` : ""}
-      description="Friend requests are platonic — they never signal romantic interest."
+      description="This is only about being friends. It never hints at anything romantic."
     >
       <div className="space-y-4">
         <Field label="Message (optional)">
@@ -582,9 +484,8 @@ function FriendComposer({
 function DiscoverSkeleton() {
   return (
     <div role="status" className="space-y-3 px-3 pt-4">
-      <span className="sr-only">Loading profiles…</span>
-      <Skeleton className="aspect-[4/5] w-full rounded-[26px]" />
-      <Skeleton className="h-32 w-full rounded-[26px]" />
+      <span className="sr-only">Loading people…</span>
+      <Skeleton className="rounded-paper aspect-[3/4] w-full" />
     </div>
   );
 }

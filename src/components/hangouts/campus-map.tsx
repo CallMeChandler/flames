@@ -27,7 +27,7 @@ export function CampusMap({
   counts: Map<string, number>;
 }) {
   return (
-    <div className="bg-surface-2 ring-line relative overflow-hidden rounded-[26px] ring-1">
+    <div className="bg-surface shadow-soft-2 rounded-paper relative overflow-hidden">
       <svg
         viewBox="0 0 1000 1000"
         className="block aspect-square w-full"
@@ -42,7 +42,7 @@ export function CampusMap({
         <rect width="1000" height="1000" fill="url(#dots)" />
         <path
           d="M90 230 C 160 140, 330 170, 330 300 S 200 430, 120 380 S 40 300, 90 230Z"
-          fill="color-mix(in oklab, var(--violet) 22%, transparent)"
+          fill="color-mix(in oklab, var(--color-chart-mint) 60%, transparent)"
         />
         <path
           d="M40 600 C 300 560, 420 520, 520 430 S 760 380, 960 520"
@@ -64,7 +64,7 @@ export function CampusMap({
           width="170"
           height="120"
           rx="28"
-          fill="color-mix(in oklab, var(--peach) 30%, transparent)"
+          fill="color-mix(in oklab, var(--color-chart-orange) 55%, transparent)"
         />
         <rect
           x="700"
@@ -72,13 +72,13 @@ export function CampusMap({
           width="180"
           height="130"
           rx="28"
-          fill="color-mix(in oklab, var(--coral) 14%, transparent)"
+          fill="color-mix(in oklab, var(--color-chart-pink) 50%, transparent)"
         />
         <circle
           cx="860"
           cy="170"
           r="70"
-          fill="color-mix(in oklab, var(--amber) 26%, transparent)"
+          fill="color-mix(in oklab, var(--color-chart-yellow) 65%, transparent)"
         />
         {spots.map((s) => {
           const active = selected === s.id;
@@ -91,20 +91,22 @@ export function CampusMap({
                 transition={{ type: "spring", stiffness: 400, damping: 22 }}
               >
                 <circle
-                  r="34"
-                  fill={active ? "var(--ink)" : "var(--surface)"}
+                  r={n || active ? 36 : 17}
+                  fill={active ? "var(--pen-fill)" : n ? "#ffd84d" : "var(--surface)"}
                   stroke="var(--ink)"
                   strokeWidth="4"
                 />
-                <text
-                  textAnchor="middle"
-                  dy="10"
-                  fontSize="30"
-                  fontWeight="700"
-                  fill={active ? "var(--bg)" : "var(--ink)"}
-                >
-                  {n || "·"}
-                </text>
+                {n ? (
+                  <text
+                    textAnchor="middle"
+                    dy="10"
+                    fontSize="30"
+                    fontWeight="700"
+                    fill={active ? "var(--on-accent)" : n ? "#141a3c" : "var(--ink)"}
+                  >
+                    {n}
+                  </text>
+                ) : null}
               </motion.g>
             </g>
           );
@@ -122,8 +124,8 @@ export function CampusMap({
           style={{ left: `${s.mapX / 10}%`, top: `${s.mapY / 10}%` }}
         />
       ))}
-      <p className="bg-surface/80 text-ink-3 absolute bottom-2 left-3 rounded-md px-2 py-0.5 text-[11px] backdrop-blur">
-        Illustrative map · no location tracking
+      <p className="bg-surface text-ink-2 absolute bottom-2 left-3 rounded-md px-2 py-0.5 text-xs">
+        A drawing, not a tracker. FLAMES never uses your location.
       </p>
     </div>
   );

@@ -3,7 +3,7 @@
  * Never caches pages, API responses, media, chats, profiles or verification data.
  * Everything not on the allowlist goes straight to the network.
  */
-const CACHE = "flames-static-v1";
+const CACHE = "flames-static-v2";
 const STATIC = [/^\/_next\/static\//, /^\/icon[^/]*\.(png|svg)$/, /^\/apple-touch-icon\.png$/];
 
 self.addEventListener("install", () => self.skipWaiting());

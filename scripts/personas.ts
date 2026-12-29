@@ -157,76 +157,79 @@ async function main() {
       for (const [k, bytes] of images.entries()) await store.put(keys[k]!, bytes);
 
       const id = crypto.randomUUID();
-      await db.$transaction(async (tx) => {
-        await tx.user.create({ data: { id, email, name: p.name, emailVerified: true } });
-        await tx.profile.create({
-          data: {
-            userId: id,
-            displayName: p.name,
-            dob: new Date(`${p.dob}T00:00:00Z`),
-            gender: p.gender,
-            pronouns: p.pronouns,
-            course: p.course,
-            branch: p.branch,
-            graduationYear: p.year,
-            status: "ACTIVE",
-            onboardingStep: "done",
-            onboardingCompletedAt: new Date(),
-            lastActiveDay: new Date(),
-            isDemo: true,
-          },
-        });
-        await tx.eligibility.create({
-          data: {
-            userId: id,
-            ageStatus: "APPROVED",
-            ageMethod: "STAFF_TEST_PERSONA",
-            campusStatus: "APPROVED",
-            campusMethod: "STAFF_TEST_PERSONA",
-            photoStatus: "PASSED",
-            verifiedAt: new Date(),
-          },
-        });
-        for (const mode of ["SPARK", "CIRCLE", "HANGOUTS"] as const)
-          await tx.modePreference.create({
+      await db.$transaction(
+        async (tx) => {
+          await tx.user.create({ data: { id, email, name: p.name, emailVerified: true } });
+          await tx.profile.create({
             data: {
               userId: id,
-              mode,
-              enabled: p.modes.includes(mode),
-              ageMin: 18,
-              ageMax: 35,
-              seekingGenders: mode === "SPARK" ? ["WOMAN", "MAN", "NONBINARY"] : [],
-              intention: mode === "SPARK" ? p.intention : null,
-            },
-          });
-        for (const [k, objectKey] of keys.entries())
-          await tx.photo.create({
-            data: {
-              ownerId: id,
-              objectKey,
-              sortOrder: k,
-              status: "APPROVED",
-              verificationState: "PASSED",
-              faceMatch: k === 0 ? true : null,
-              mimeType: "image/webp",
-              width: 800,
-              height: 1000,
+              displayName: p.name,
+              dob: new Date(`${p.dob}T00:00:00Z`),
+              gender: p.gender,
+              pronouns: p.pronouns,
+              course: p.course,
+              branch: p.branch,
+              graduationYear: p.year,
+              status: "ACTIVE",
+              onboardingStep: "done",
+              onboardingCompletedAt: new Date(),
+              lastActiveDay: new Date(),
               isDemo: true,
             },
           });
-        for (const [k, [slug, answer]] of p.prompts.entries()) {
-          const def = prompts.find((x) => x.slug === slug);
-          if (!def) throw new Error(`unknown prompt ${slug}`);
-          await tx.promptAnswer.create({
-            data: { userId: id, promptId: def.id, answer, sortOrder: k },
+          await tx.eligibility.create({
+            data: {
+              userId: id,
+              ageStatus: "APPROVED",
+              ageMethod: "STAFF_TEST_PERSONA",
+              campusStatus: "APPROVED",
+              campusMethod: "STAFF_TEST_PERSONA",
+              photoStatus: "PASSED",
+              verifiedAt: new Date(),
+            },
           });
-        }
-        const picked = interests.filter((x) => p.interests.includes(x.slug));
-        await tx.userInterest.createMany({
-          data: picked.map((x) => ({ userId: id, interestId: x.id })),
-        });
-        await tx.notificationPreference.create({ data: { userId: id } });
-      });
+          for (const mode of ["SPARK", "CIRCLE", "HANGOUTS"] as const)
+            await tx.modePreference.create({
+              data: {
+                userId: id,
+                mode,
+                enabled: p.modes.includes(mode),
+                ageMin: 18,
+                ageMax: 35,
+                seekingGenders: mode === "SPARK" ? ["WOMAN", "MAN", "NONBINARY"] : [],
+                intention: mode === "SPARK" ? p.intention : null,
+              },
+            });
+          for (const [k, objectKey] of keys.entries())
+            await tx.photo.create({
+              data: {
+                ownerId: id,
+                objectKey,
+                sortOrder: k,
+                status: "APPROVED",
+                verificationState: "PASSED",
+                faceMatch: k === 0 ? true : null,
+                mimeType: "image/webp",
+                width: 800,
+                height: 1000,
+                isDemo: true,
+              },
+            });
+          for (const [k, [slug, answer]] of p.prompts.entries()) {
+            const def = prompts.find((x) => x.slug === slug);
+            if (!def) throw new Error(`unknown prompt ${slug}`);
+            await tx.promptAnswer.create({
+              data: { userId: id, promptId: def.id, answer, sortOrder: k },
+            });
+          }
+          const picked = interests.filter((x) => p.interests.includes(x.slug));
+          await tx.userInterest.createMany({
+            data: picked.map((x) => ({ userId: id, interestId: x.id })),
+          });
+          await tx.notificationPreference.create({ data: { userId: id } });
+        },
+        { timeout: 60_000, maxWait: 15_000 },
+      );
       created++;
       console.info(`  + ${p.name}`);
     }

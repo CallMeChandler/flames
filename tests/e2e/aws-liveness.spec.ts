@@ -53,9 +53,9 @@ test("AWS Face Liveness loads, gets scoped credentials and streams to Rekognitio
   await expect(page.getByText("3/6 photos")).toBeVisible({ timeout: 30_000 });
   await page.getByRole("button", { name: "Continue" }).click();
 
-  await expect(page.getByRole("heading", { name: "Verify it's you" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Check it's you" })).toBeVisible();
   const session = page.waitForResponse((r) => r.url().includes("/api/verification/session"));
-  await page.getByRole("button", { name: "I agree — start check" }).click();
+  await page.getByRole("button", { name: "I agree, start the check" }).click();
   const res = await session;
   expect(res.status()).toBe(200);
   const body = (await res.json()) as { client?: { provider?: string; region?: string } };

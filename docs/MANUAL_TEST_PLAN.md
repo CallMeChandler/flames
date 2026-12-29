@@ -77,13 +77,14 @@ Use **Chrome DevTools → device toolbar** (Ctrl+Shift+M) at 375px wide for most
 
 - [ ] Discover shows full profiles with a **Photo Verified** badge. Scroll to the end. **Expect:** no duplicate profiles and a proper end state.
 - [ ] Open the **Daily Spark** card. **Expect:** the same person all day, even after a refresh.
-- [ ] **Pass** someone. **Expect:** they disappear and don't come back after a refresh.
-- [ ] **Like Kabir:** tap the heart on one of his **photos** and add a comment. **Expect:** "Like sent".
+- [ ] Pull the **Next page** corner to the left, then let go early. **Expect:** the page falls back. Pull it further, or tap it. **Expect:** the page turns, and they don't come back after a refresh.
+- [ ] Tap the **back arrow** after turning a page. **Expect:** the same person comes back.
+- [ ] **Like Kabir:** drag a sticker onto one of his **photos**, write a note and press **Send to Kabir**. **Expect:** "Sent to Kabir". Also try dropping a sticker off the page. **Expect:** it flies back.
 - [ ] Check profiles for leaks. **Expect:** no DOB, email or gender, and lifestyle info only where it's shared publicly.
 
 ## 4. Likes and matching (B = Kabir)
 
-- [ ] Kabir → **Likes**. **Expect:** Ira's like, with her comment and the photo she liked.
+- [ ] Kabir → **Likes**. **Expect:** a folded note. Unfold it to see Ira's sticker where she put it on the photo, and her note.
 - [ ] Kabir accepts. **Expect:** a celebration ("Some connections just click.") in **both** A and B. It shows once only and can be dismissed. With DevTools → Rendering → *prefers-reduced-motion*, it should still appear, just without heavy animation.
 - [ ] Both open **Chats**. **Expect:** a new Spark chat.
 
@@ -134,7 +135,7 @@ The setup now exists: Ira↔Kabir and Meher↔Vihaan are matches, and Ira↔Mehe
 
 - [ ] Ira → Hangouts → browse **Feed**, **Map** and **Mine**. The map should show spots on the illustrated map and never ask for your location.
 - [ ] Ira → **Host a hangout**: approval-based, capacity 3, starting tomorrow. **Expect:** it appears in the feed.
-- [ ] Kabir → open it → **Request to join**. Ira approves. **Expect:** Kabir is in the hangout chat.
+- [ ] Kabir → open it → pull off the **Ask to join** tab. Letting go early must not send a request. Ira approves. **Expect:** Kabir is in the hangout chat.
 - [ ] Vihaan → request to join. Ira approves. **Expect:** the hangout shows **Full**, and Meher can't join.
 - [ ] Ira removes Vihaan. **Expect:** Vihaan loses chat access and can't rejoin.
 - [ ] Create a **Friends only** hangout as Ira. **Expect:** Meher (a friend) sees it; Kabir (not a friend) doesn't.
@@ -185,6 +186,8 @@ Before starting, as Ira, report Kabir: ⋯ → Report → **Harassment**, with r
 - [ ] **Eligibility:** approve `you3` if you did the optional step in §2.
 - [ ] **User lookup:** search "Ira". **Expect:** a minimal summary (status, eligibility states, report count), with no messages, crushes, lifestyle or DOB.
 - [ ] **Hotspots:** add one. **Expect:** it appears in the hangout spot picker.
+- [ ] **Bans:** ban `vihaan.demo@example.test` by email. **Expect:** Vihaan is signed out, disappears from Discover, and gets an email saying the address can't be used instead of a code. **Lift ban**. **Expect:** Vihaan can sign in and is visible again.
+- [ ] **Bans:** try to ban the admin's own address. **Expect:** refused.
 - [ ] **Audit log:** every admin view and action above is listed.
 - [ ] **Staff roles from the terminal:** run `pnpm staff grant vihaan.demo@example.test MODERATOR`. Vihaan can open `/admin`, but **Eligibility decisions are refused**. Run `pnpm staff revoke vihaan.demo@example.test`. **Expect:** Vihaan is signed out, and `/admin` is refused after signing back in.
 - [ ] As a normal member, open `/admin`. **Expect:** refused.

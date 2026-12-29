@@ -42,7 +42,10 @@ export default function NotificationsPage() {
   }, [q.data?.unread, qc]);
   return (
     <div>
-      <PageHeader title="Notifications" subtitle="Always generic — details stay inside the app." />
+      <PageHeader
+        title="Notifications"
+        subtitle="These never say who or what on your lock screen."
+      />
       <div className="px-3">
         {q.isLoading ? (
           <LoadingList />
@@ -50,7 +53,7 @@ export default function NotificationsPage() {
           <ErrorState error={q.error} onRetry={() => q.refetch()} />
         ) : !q.data?.items.length ? (
           <EmptyState
-            title="All quiet"
+            title="Nothing new"
             body="Likes, matches, messages and hangout updates show up here."
           />
         ) : (
@@ -59,15 +62,11 @@ export default function NotificationsPage() {
               <li key={n.id}>
                 <Link
                   href={(HREF[n.type] ?? (() => "/"))(n.refId)}
-                  className="hover:bg-surface flex items-center gap-3 rounded-2xl p-3"
+                  className="hover:bg-surface border-line flex items-center gap-3 border-b px-2 py-4"
                 >
-                  <span
-                    className={cn(
-                      "size-2.5 shrink-0 rounded-full",
-                      n.read ? "bg-transparent" : "bg-coral",
-                    )}
-                    aria-hidden
-                  />
+                  {n.read ? null : (
+                    <span className="bg-marker size-2.5 shrink-0 rounded-full" aria-hidden />
+                  )}
                   <span className={cn("flex-1", !n.read && "font-semibold")}>{n.text}</span>
                   <time className="text-ink-3 text-xs" dateTime={n.createdAt}>
                     {new Date(n.createdAt).toLocaleDateString(undefined, {

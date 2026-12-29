@@ -1,4 +1,6 @@
 "use client";
+import { DotsThree } from "@phosphor-icons/react";
+import { useConfirm } from "@/components/ui/confirm";
 import { DropdownMenu } from "radix-ui";
 import { useState } from "react";
 import { api } from "@/lib/client/api";
@@ -18,6 +20,7 @@ export function ProfileMenu({
   onRemoved: () => void;
 }) {
   const toast = useToast();
+  const confirm = useConfirm();
   const [report, setReport] = useState(false);
   async function crush() {
     try {
@@ -34,9 +37,12 @@ export function ProfileMenu({
   }
   async function block() {
     if (
-      !confirm(
-        `Block ${name}? They won't be able to see you or contact you anywhere on FLAMES, and won't be told.`,
-      )
+      !(await confirm({
+        title: `Block ${name}?`,
+        body: "You won't see each other anywhere on FLAMES. They won't be told.",
+        action: "Block",
+        danger: true,
+      }))
     )
       return;
     try {
@@ -51,16 +57,16 @@ export function ProfileMenu({
     <>
       <DropdownMenu.Root>
         <DropdownMenu.Trigger
-          className="tap text-ink-2 hover:bg-surface-2 inline-flex items-center justify-center rounded-full px-3 text-xl"
+          className="tap text-ink bg-surface shadow-soft inline-flex items-center justify-center rounded-full transition-transform duration-150 active:scale-90"
           aria-label={`More options for ${name}`}
         >
-          ⋯
+          <DotsThree size={26} weight="bold" aria-hidden />
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>
           <DropdownMenu.Content
             align="end"
             sideOffset={6}
-            className="bg-surface shadow-lift ring-line z-50 min-w-52 rounded-2xl p-1.5 ring-1"
+            className="bg-surface shadow-lift z-50 min-w-52 rounded-2xl p-1.5"
           >
             {mode === "SPARK" ? (
               <DropdownMenu.Item

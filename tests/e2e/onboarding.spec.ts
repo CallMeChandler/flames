@@ -28,7 +28,7 @@ test("new member completes onboarding with mock verification and reaches discove
   await page.getByRole("button", { name: "Continue" }).click();
 
   // Photos: three synthetic images through the real upload pipeline
-  await expect(page.getByRole("heading", { name: "Add your photos" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tape in some photos" })).toBeVisible();
   const files = await Promise.all(
     ["#FF416C", "#A78BFA", "#FFAD66"].map(async (c, i) => ({
       name: `p${i}.png`,
@@ -43,15 +43,15 @@ test("new member completes onboarding with mock verification and reaches discove
   await page.getByRole("button", { name: "Continue" }).click();
 
   // Verify (mock provider, clearly labelled)
-  await expect(page.getByRole("heading", { name: "Verify it's you" })).toBeVisible();
-  await page.getByRole("button", { name: "I agree — start check" }).click();
+  await expect(page.getByRole("heading", { name: "Check it's you" })).toBeVisible();
+  await page.getByRole("button", { name: "I agree, start the check" }).click();
   await expect(page.getByText(/Development simulator/)).toBeVisible();
   await page.getByRole("button", { name: "Simulate pass" }).click();
   await expect(page.getByText("You're Photo Verified.").first()).toBeVisible();
   await page.getByRole("button", { name: "Continue" }).click();
 
   // Prompts
-  await expect(page.getByRole("heading", { name: "Three prompts" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Answer three questions" })).toBeVisible();
   for (let i = 1; i <= 3; i++) {
     const sel = page.getByLabel(`Prompt ${i}`);
     const value = await sel.locator("option:not([disabled])").nth(i).getAttribute("value");
@@ -64,22 +64,22 @@ test("new member completes onboarding with mock verification and reaches discove
   await page.getByRole("button", { name: "Continue" }).click();
 
   // Interests
-  await expect(page.getByRole("heading", { name: "Your interests" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What are you into?" })).toBeVisible();
   for (const name of ["Coding", "Chess", "Films"])
     await page.getByRole("button", { name, exact: true }).click();
   await page.getByRole("button", { name: "Continue" }).click();
 
   // Lifestyle: skip (private by default, nothing stored)
-  await expect(page.getByRole("heading", { name: "Lifestyle & vibe" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Lifestyle" })).toBeVisible();
   await page.getByRole("button", { name: "Skip" }).click();
 
   // Preferences
-  await expect(page.getByRole("heading", { name: "Your preferences" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Who do you want to meet?" })).toBeVisible();
   await page.getByRole("button", { name: "Man", exact: true }).click();
   await page.getByRole("button", { name: "Continue" }).click();
 
   // Privacy
-  await expect(page.getByRole("heading", { name: "Privacy" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Who can see what" })).toBeVisible();
   await page.getByRole("button", { name: "Continue" }).click();
 
   // Finish
@@ -112,7 +112,7 @@ test("a photo added after verifying gets its own check before onboarding continu
       .png()
       .toBuffer(),
   });
-  await expect(page.getByRole("heading", { name: "Add your photos" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tape in some photos" })).toBeVisible();
   await page
     .getByLabel("Choose photos")
     .setInputFiles([
@@ -123,7 +123,7 @@ test("a photo added after verifying gets its own check before onboarding continu
   await expect(page.getByText("3/6 photos")).toBeVisible({ timeout: 30_000 });
   await page.getByRole("button", { name: "Continue" }).click();
 
-  await page.getByRole("button", { name: "I agree — start check" }).click();
+  await page.getByRole("button", { name: "I agree, start the check" }).click();
   await page.getByRole("button", { name: "Simulate pass" }).click();
   // Verified, but only two photos count: Continue stays off and points back to photos.
   await expect(page.getByText("2 of your photos are approved")).toBeVisible();
@@ -139,9 +139,9 @@ test("a photo added after verifying gets its own check before onboarding continu
   // The new photo needs its own live check, even though the account is already verified.
   await expect(page.getByText(/You added a new photo since your last check/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Continue" })).toBeDisabled();
-  await page.getByRole("button", { name: "I agree — start check" }).click();
+  await page.getByRole("button", { name: "I agree, start the check" }).click();
   await page.getByRole("button", { name: "Simulate pass" }).click();
   await expect(page.getByText("You're Photo Verified.").first()).toBeVisible();
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByRole("heading", { name: "Three prompts" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Answer three questions" })).toBeVisible();
 });

@@ -45,7 +45,6 @@ export default function CrushPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Private"
         title="Crush list"
         subtitle="Add up to five people. If someone on your list adds you too, you'll both find out at the same moment. Otherwise, nobody ever knows."
       />
@@ -67,7 +66,7 @@ export default function CrushPage() {
             autoComplete="off"
           />
           {search.data?.items.length ? (
-            <ul className="bg-surface ring-line mt-2 overflow-hidden rounded-2xl ring-1">
+            <ul className="bg-surface shadow-soft mt-2 overflow-hidden rounded-2xl">
               {search.data.items.map((m) => (
                 <li
                   key={m.userId}
@@ -97,11 +96,11 @@ export default function CrushPage() {
         ) : q.data!.items.length === 0 ? (
           <EmptyState
             title="Your list is empty"
-            body="You can also add someone from the ⋯ menu on their profile."
+            body="You can also add someone from the menu on their page."
           />
         ) : (
           <section>
-            <h2 className="text-ink-3 mb-2 text-xs font-semibold tracking-[0.14em] uppercase">
+            <h2 className="mb-3 text-lg font-semibold">
               {q.data!.items.length} of {q.data!.max}
             </h2>
             <ul className="space-y-2">
@@ -111,7 +110,7 @@ export default function CrushPage() {
                     key={c.id}
                     layout
                     exit={{ opacity: 0, x: -20 }}
-                    className="bg-surface ring-line flex items-center gap-3 rounded-[22px] p-3 ring-1"
+                    className="bg-surface shadow-soft rounded-paper flex items-center gap-3 p-3"
                   >
                     {}
                     {c.profile.photoUrl ? (

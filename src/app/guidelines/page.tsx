@@ -16,8 +16,8 @@ const RULES = [
   ],
   ["No harassment or hate", "Threats, bullying, slurs and targeted harassment aren't allowed."],
   [
-    "No substances trade",
-    "No buying, selling, sourcing or organising substance use. Lifestyle tags are for compatibility only.",
+    "No dealing or sourcing",
+    "No buying, selling or sourcing drugs, alcohol or tobacco here, and no plans built around drugs or alcohol. A sutta break is for company only. Lifestyle tags are for compatibility only.",
   ],
   [
     "Meet safely",

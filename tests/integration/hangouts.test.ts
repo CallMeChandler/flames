@@ -143,12 +143,22 @@ describe("Free right now", () => {
 
   it("only accepts the listed plans, times and spots", async () => {
     const host = await member();
-    await expect(quick(host.id, { plan: "smoke" })).rejects.toBeTruthy();
+    await expect(quick(host.id, { plan: "weed" })).rejects.toBeTruthy();
     await expect(quick(host.id, { inMinutes: 600 })).rejects.toBeTruthy();
     await expect(quick(host.id, { capacity: 50 })).rejects.toBeTruthy();
     await expect(quick(host.id, { hotspotId: "nowhere" })).rejects.toMatchObject({
       code: "VALIDATION",
     });
+  });
+
+  it("puts up a sutta break without naming it in the notification", async () => {
+    const host = await member();
+    const friend = await member();
+    await befriend(host.id, friend.id);
+    const { id } = await quick(host.id, { plan: "sutta" });
+    expect((await db.hangout.findUniqueOrThrow({ where: { id } })).title).toBe("Sutta break");
+    const n = await db.notification.findFirstOrThrow({ where: { refId: id, userId: friend.id } });
+    expect(JSON.stringify(n)).not.toMatch(/sutta|smok/i);
   });
 
   it("tells friends who use Hangouts, and nobody who is blocked or a stranger", async () => {

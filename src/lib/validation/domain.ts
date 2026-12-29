@@ -169,6 +169,13 @@ export const QUICK_PLANS = [
     category: "other",
     art: "wave",
   },
+  {
+    value: "sutta",
+    label: "Sutta break",
+    title: "Sutta break",
+    category: "other",
+    art: "sutta",
+  },
   { value: "chai", label: "Chai", title: "Chai break", category: "food", art: "chai" },
   { value: "food", label: "Get food", title: "Getting food", category: "food", art: "pizza" },
   { value: "walk", label: "Walk", title: "Going for a walk", category: "walk", art: "run" },

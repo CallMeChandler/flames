@@ -56,7 +56,8 @@ export function RightNow({ items, spots }: { items: HangoutCardData[]; spots: Sp
           <span>
             <span className="display block text-2xl leading-tight">Free right now?</span>
             <span className="block text-[15px] text-white/85">
-              Say where you&apos;ll be in 10 minutes and see who turns up.
+              Chai, food or a sutta break: say where you&apos;ll be in 10 minutes and see who turns
+              up.
             </span>
           </span>
         </button>
@@ -237,7 +238,7 @@ function QuickSheet({
       <div className="space-y-6">
         <fieldset>
           <legend className="mb-2 font-semibold">What for?</legend>
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-5 gap-1.5">
             {QUICK_PLANS.map((p) => (
               <button
                 key={p.value}

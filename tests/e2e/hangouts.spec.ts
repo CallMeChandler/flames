@@ -24,11 +24,11 @@ test("someone free right now puts up a note and another member joins from it", a
   await host.waitForURL((u) => !u.pathname.startsWith("/sign-in"));
   await host.goto("/hangouts");
   await host.getByRole("button", { name: /Free right now/ }).click();
-  await host.getByRole("button", { name: "Chai", exact: true }).click();
+  await host.getByRole("button", { name: "Sutta break", exact: true }).click();
   await host.getByRole("button", { name: "Pahan", exact: true }).click();
   await host.getByRole("button", { name: "Put it up" }).click();
   const mine = host.getByRole("region", { name: "Free right now" });
-  await expect(mine.getByText("You, chai break")).toBeVisible();
+  await expect(mine.getByText("You, sutta break")).toBeVisible();
   await expect(host.getByRole("button", { name: /Free right now/ })).toBeHidden();
 
   await signIn(guest, "ira.demo@example.test");

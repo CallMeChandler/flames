@@ -82,7 +82,10 @@ export default function NewHangout() {
             />
           )}
         </Field>
-        <Field label="Details" hint="What to bring, who it's for. No substance-related plans.">
+        <Field
+          label="Details"
+          hint="What to bring, who it's for. No plans around drugs or alcohol."
+        >
           {(p) => (
             <Textarea
               {...p}

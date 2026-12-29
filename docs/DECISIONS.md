@@ -86,8 +86,10 @@ Engineering choices made within the spec. Product/owner decisions remain open ab
   - **Staff can't be banned** until their role is removed, and nobody can ban themselves.
   - **Survives deletion:** the ban list keeps the banned address after the account is deleted, or deleting would undo the ban. The privacy page says so. How long to keep it is an **owner/legal decision**; today it's kept until lifted.
   - Overturning an appeal or unsuspending is refused while a ban is active. Lift the ban first.
-- **Free right now (2026-12-29):** the owner asked for a "smoke-up / sutta buddy" feature: say you'll be at a canteen in 10 minutes and let people join. It's built as a **general** short-notice plan (take a break, chai, food, walk).
-  - **No tobacco or substance option.** `CLAUDE.md` and the community guidelines rule out substance-specific meetups. Changing that is a policy decision for the owner, with legal advice, because Indian law restricts selling tobacco near colleges and promoting it.
+- **Free right now (2026-12-29):** the owner asked for a "smoke-up / sutta buddy" feature: say you'll be at a canteen in 10 minutes and let people join. It's built as a **general** short-notice plan (take a break, sutta break, chai, food, walk).
+  - **Sutta break (owner decision, 2026-12-29):** the first version had no tobacco option, because `CLAUDE.md` ruled out substance-specific meetups. The owner removed that rule and asked for the option. It's only a label for meeting up: nothing about buying, selling or sharing cigarettes, and the notification to friends doesn't mention it. Drugs and alcohol are still ruled out by the community guidelines.
+  - **Legal advice is still needed before launch:** Indian law restricts selling tobacco near colleges, promoting it and smoking in public places. To remove the option, delete `sutta` from `QUICK_PLANS`.
+  - The rule removed from `CLAUDE.md` also said lifestyle preferences are optional and private by default. That behaviour hasn't changed; `docs/01-PRD.md` still requires it.
   - **Rules:** starts in 5 to 30 minutes, disappears 45 minutes after it starts, one at a time per person, 8 a day, up to 8 people. There's no free text, so it needs no moderation.
   - **Who sees it:** everyone in Hangouts, or friends only. The sheet says so before posting. It names a chosen public spot and never uses anyone's location.
   - **Friends who use Hangouts get a notification** ("A friend is free right now", no name). It follows the Hangouts notification switch.

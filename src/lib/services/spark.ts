@@ -16,7 +16,8 @@ import {
   sortRanked,
   stableJitter,
 } from "@/lib/matching/score";
-import { LIKE_COMMENT_MAX } from "@/lib/validation/domain";
+import { READ_URL_TTL, storage } from "@/lib/storage";
+import { LIKE_COMMENT_MAX, STICKERS, type StickerSlug } from "@/lib/validation/domain";
 import { canSee, loadFeatures, visibleUserIds, type DiscoveryMode } from "./visibility";
 import { miniProfiles, profileCards } from "./profile-dto";
 import { createMatchTx, pairLockKey } from "./matches";
@@ -136,6 +137,14 @@ export const likeSchema = z
     targetPhotoId: z.string().optional(),
     targetPromptAnswerId: z.string().optional(),
     comment: z.string().trim().max(LIKE_COMMENT_MAX).optional(),
+    /** Which sticker, and where its centre sits on the photo or answer (percent). */
+    sticker: z
+      .object({
+        slug: z.enum(STICKERS),
+        x: z.number().min(0).max(100),
+        y: z.number().min(0).max(100),
+      })
+      .optional(),
   })
   .refine(
     (v) => !!v.targetPhotoId !== !!v.targetPromptAnswerId,
@@ -179,6 +188,9 @@ export async function sendLike(senderId: string, raw: unknown) {
         targetPhotoId: input.targetPhotoId ?? null,
         targetPromptAnswerId: input.targetPromptAnswerId ?? null,
         comment,
+        sticker: input.sticker?.slug ?? null,
+        stickerX: input.sticker ? Math.round(input.sticker.x) : null,
+        stickerY: input.sticker ? Math.round(input.sticker.y) : null,
       },
     });
     await notify(tx, input.recipientId, "NEW_LIKE", null, `like:${like.id}`);
@@ -205,12 +217,26 @@ export async function incomingLikes(userId: string) {
   );
   const shown = likes.filter((l) => visible.has(l.senderId));
   const cards = await profileCards(shown.map((l) => l.senderId));
+  // The recipient sees their own photo with the sticker where it was stuck. Own photos only.
+  const s = storage();
+  const photoUrls = new Map<string, string>();
+  for (const l of shown)
+    if (l.targetPhoto && l.targetPhoto.ownerId === userId && l.targetPhoto.status === "APPROVED")
+      photoUrls.set(l.targetPhoto.id, await s.readUrl(l.targetPhoto.objectKey, READ_URL_TTL));
   return shown.map((l) => ({
     id: l.id,
     createdAt: l.createdAt,
     comment: l.comment,
+    sticker:
+      l.sticker && (STICKERS as readonly string[]).includes(l.sticker)
+        ? { slug: l.sticker as StickerSlug, x: l.stickerX ?? 50, y: l.stickerY ?? 50 }
+        : null,
     target: l.targetPhotoId
-      ? { kind: "photo" as const, photoId: l.targetPhotoId }
+      ? {
+          kind: "photo" as const,
+          photoId: l.targetPhotoId,
+          url: photoUrls.get(l.targetPhotoId) ?? null,
+        }
       : {
           kind: "prompt" as const,
           question: l.targetPromptAnswer?.prompt.text ?? "",

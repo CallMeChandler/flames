@@ -9,6 +9,22 @@ export const LIKE_COMMENT_MAX = 280;
 export const PROMPT_ANSWER_MAX = 240;
 export const MESSAGE_MAX = 2000;
 
+/** Stickers you can stick on someone's photo or answer. The slug is stored with the like. */
+export const STICKERS = ["wah", "same", "chai", "cute", "lol", "more", "legend", "vibe"] as const;
+export type StickerSlug = (typeof STICKERS)[number];
+
+/** Reasons an admin can pick when banning an account or email address. */
+export const BAN_REASONS = [
+  { value: "harassment", label: "Harassment or threats" },
+  { value: "impersonation", label: "Fake profile or impersonation" },
+  { value: "underage", label: "Under 18" },
+  { value: "not_a_student", label: "Not a current student" },
+  { value: "sexual_misconduct", label: "Sexual misconduct" },
+  { value: "spam_scam", label: "Spam or scams" },
+  { value: "ban_evasion", label: "Came back after a ban" },
+  { value: "other", label: "Something else" },
+] as const;
+
 export const GENDERS = ["WOMAN", "MAN", "NONBINARY", "SELF_DESCRIBED"] as const;
 export const GENDER_LABEL: Record<(typeof GENDERS)[number], string> = {
   WOMAN: "Woman",

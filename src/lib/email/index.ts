@@ -95,6 +95,18 @@ export function emailAdapter(): EmailAdapter {
   return p === "resend" ? resendAdapter : p === "smtp" ? smtpAdapter : devAdapter;
 }
 
+/** Sent instead of a code when the address is banned. */
+export function bannedEmail(): Omit<OutgoingEmail, "to"> {
+  return {
+    subject: "This email address can't be used on FLAMES",
+    text: [
+      "Someone tried to sign in to FLAMES with this address. It has been banned, so we haven't sent a code.",
+      "",
+      "If you think that's a mistake, reply to this email and tell us what happened. A person will read it.",
+    ].join("\n"),
+  };
+}
+
 export function otpEmail(otp: string): Omit<OutgoingEmail, "to"> {
   return {
     subject: `${otp} is your FLAMES sign-in code`,

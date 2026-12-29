@@ -615,6 +615,10 @@ model Like {
   targetPromptAnswerId String?
   targetPromptAnswer   PromptAnswer? @relation(fields: [targetPromptAnswerId], references: [id], onDelete: SetNull)
   comment              String?
+  // Which sticker was used and where on the photo/answer it was stuck (0-100, % of the target).
+  sticker              String?
+  stickerX             Int?
+  stickerY             Int?
   status               LikeStatus    @default(PENDING)
   createdAt            DateTime      @default(now())
   respondedAt          DateTime?
@@ -1207,4 +1211,35 @@ model MissedConnectionReply {
 
   @@unique([postId, responderId])
   @@map("missed_connection_reply")
+}
+
+// ───────────────────────────── Bans (ADMIN only) ─────────────────────────────
+// Accounts and email addresses only. IP addresses are deliberately never banned: a whole hostel
+// or campus can share one. No relation to User on purpose, so a ban survives account deletion.
+
+enum BanKind {
+  ACCOUNT
+  EMAIL
+}
+
+model Ban {
+  id             String         @id @default(uuid(7))
+  kind           BanKind
+  // ACCOUNT: the user id. EMAIL: the normalised address (see src/lib/validation/email.ts).
+  value          String
+  // Account the ban was applied to, when there was one.
+  userId         String?
+  reasonCode     String
+  notes          String?
+  // Profile status before the ban, so lifting it puts things back the way they were.
+  previousStatus ProfileStatus?
+  createdById    String
+  createdAt      DateTime       @default(now())
+  liftedById     String?
+  liftedAt       DateTime?
+
+  // A partial unique index (one active ban per kind + value) lives in the migration SQL.
+  @@index([kind, value])
+  @@index([userId])
+  @@map("ban")
 }

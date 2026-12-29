@@ -6,11 +6,14 @@ const alias = {
   "server-only": path.resolve(import.meta.dirname, "tests/stubs/empty.ts"),
 };
 
+// Shards can run side by side, each with its own throwaway Postgres: IT_PORT=54331 vitest --shard=2/3
+const IT_PORT = process.env.IT_PORT ?? "54330";
+
 const testEnv = {
   NODE_ENV: "test" as const,
   DEMO_MODE: "true",
   APP_URL: "http://localhost:3000",
-  DATABASE_URL: "postgresql://flames:flames-test-only@127.0.0.1:54330/flames_it",
+  DATABASE_URL: `postgresql://flames:flames-test-only@127.0.0.1:${IT_PORT}/flames_it`,
   BETTER_AUTH_SECRET: "test-secret-test-secret-test-secret-1234",
   STORAGE_SIGNING_SECRET: "test-signing-secret-test-signing-secret-12",
   STORAGE_PROVIDER: "local",

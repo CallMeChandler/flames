@@ -5,7 +5,12 @@ import { emailOTP } from "better-auth/plugins/email-otp";
 import { nextCookies } from "better-auth/next-js";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
-import { emailAdapter, otpEmail } from "@/lib/email";
+import { bannedEmail, emailAdapter, otpEmail } from "@/lib/email";
+import { APIError } from "better-auth/api";
+import { isAccountBanned, isEmailBanned } from "@/lib/services/ban-check";
+
+const banned = () =>
+  new APIError("FORBIDDEN", { code: "BANNED", message: "This account can't use FLAMES." });
 
 function createAuth() {
   const e = env();
@@ -21,6 +26,23 @@ function createAuth() {
     database: prismaAdapter(db, { provider: "postgresql" }),
     emailAndPassword: { enabled: false },
     socialProviders: google,
+    // Bans hold for every sign-in method: no new account and no new session.
+    databaseHooks: {
+      user: {
+        create: {
+          before: async (user) => {
+            if (await isEmailBanned(user.email)) throw banned();
+          },
+        },
+      },
+      session: {
+        create: {
+          before: async (session) => {
+            if (await isAccountBanned(session.userId)) throw banned();
+          },
+        },
+      },
+    },
     session: {
       expiresIn: 60 * 60 * 24 * 30,
       updateAge: 60 * 60 * 24,
@@ -48,7 +70,12 @@ function createAuth() {
         allowedAttempts: 5,
         storeOTP: "hashed",
         async sendVerificationOTP({ email, otp }) {
-          // Same response whether or not the address exists: avoids account enumeration.
+          // Same response whether or not the address exists: avoids account enumeration. A banned
+          // address gets a short explanation instead of a code; the screen looks the same.
+          if (await isEmailBanned(email)) {
+            await emailAdapter().send({ to: email, ...bannedEmail() });
+            return;
+          }
           await emailAdapter().send({ to: email, ...otpEmail(otp) });
         },
       }),

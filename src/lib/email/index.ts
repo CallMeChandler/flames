@@ -113,7 +113,7 @@ export function otpEmail(otp: string): Omit<OutgoingEmail, "to"> {
     text: [
       `Your FLAMES sign-in code is ${otp}.`,
       "",
-      "It expires in 10 minutes. If you didn't request it, you can ignore this email — nobody can sign in without the code.",
+      "It expires in 10 minutes. If you didn't request it, you can ignore this email. Nobody can sign in without the code.",
       "",
       "FLAMES will never ask you for this code.",
     ].join("\n"),

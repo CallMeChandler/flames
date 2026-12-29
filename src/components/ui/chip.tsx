@@ -1,4 +1,5 @@
 "use client";
+import { Check, SealCheck } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { cn } from "./cn";
 
@@ -16,11 +17,9 @@ export function Chip({
       className={cn(
         "inline-flex items-center gap-1 rounded-full px-3 py-1 text-[13px] font-medium",
         tone === "neutral" && "bg-surface-2 text-ink-2",
-        tone === "spark" && "text-coral-ink bg-[color-mix(in_oklab,var(--coral)_14%,transparent)]",
-        tone === "circle" &&
-          "text-violet-ink bg-[color-mix(in_oklab,var(--violet)_18%,transparent)]",
-        tone === "hangout" &&
-          "text-amber-ink bg-[color-mix(in_oklab,var(--amber)_22%,transparent)]",
+        tone === "spark" && "bg-chart-pink text-night",
+        tone === "circle" && "bg-chart-lilac text-night",
+        tone === "hangout" && "bg-chart-yellow text-night",
         className,
       )}
     >
@@ -53,7 +52,7 @@ export function ToggleChip({
           : "bg-surface text-ink ring-line-strong hover:bg-surface-2 ring-1",
       )}
     >
-      {selected ? <span aria-hidden>✓</span> : null}
+      {selected ? <Check weight="bold" className="size-3.5" aria-hidden /> : null}
       {children}
     </button>
   );
@@ -62,23 +61,10 @@ export function ToggleChip({
 export function VerifiedBadge({ compact }: { compact?: boolean }) {
   return (
     <span
-      className="bg-surface/90 text-ink ring-line inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ring-1 backdrop-blur"
+      className="bg-surface text-ink shadow-soft inline-flex items-center gap-1 rounded-full py-1 pr-2.5 pl-1.5 text-xs font-semibold"
       title="Photo Verified: their photos matched a live selfie check. This doesn't verify age or enrollment."
     >
-      <svg viewBox="0 0 16 16" className="text-coral-ink size-3.5" aria-hidden>
-        <path
-          fill="currentColor"
-          d="M8 0l2 2.2 3-.3.3 3L16 8l-2.2 2 .3 3-3 .3L8 16l-2-2.2-3 .3-.3-3L0 8l2.2-2-.3-3 3-.3z"
-        />
-        <path
-          d="M5 8.2l2 2 4-4.2"
-          stroke="#fff"
-          strokeWidth="1.6"
-          fill="none"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
+      <SealCheck weight="fill" className="text-pen size-4" aria-hidden />
       {compact ? <span className="sr-only">Photo Verified</span> : "Photo Verified"}
     </span>
   );
@@ -87,8 +73,8 @@ export function VerifiedBadge({ compact }: { compact?: boolean }) {
 export function DemoBadge() {
   return (
     <span
-      className="bg-ink text-bg inline-flex items-center rounded-md px-1.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider uppercase"
-      title="Synthetic demo data — not a real person or place"
+      className="bg-ink text-bg inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold"
+      title="Made-up demo data, not a person or place that exists"
     >
       Demo
     </span>

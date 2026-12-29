@@ -3,8 +3,14 @@
 ## Brand
 Premium, playful, warm, editorial, mature, gender-inclusive. Not a Tinder clone or generic dashboard. No literal flame logo or stock heart logo. Proposed custom six-point asterisk inspired by the six-letter childhood game, or a cross-out/connection motif; final mark requires owner review. Build a simple original SVG placeholder mark with monochrome and app-icon variants. Do not imply final logo approval. Lowercase `flames.` wordmark optional. Tagline “More than a match.”
 
-## Tokens (proposed)
-Cream #FFF4EB, midnight #151116, coral #FF416C, ember #FF7255, peach #FFB76B; violet #A78BFA for Circle, amber #FFAD66 for Hangouts. Use accessible foreground/surface pairs; coral on cream may fail normal-text contrast, so use darker semantic variants for text. Light/dark via CSS custom properties; respect system preference and allow toggle. Neutral backgrounds with accents, not gradients on every surface. Typography: Geist or similarly readable sans, optional distinctive display face via licensed/self-hosted font. 4/8 spacing scale; 12–24px radius; clear hierarchy; minimum 44px comfortable tap targets. Safe-area insets and dynamic viewport units. Desktop: centered app shell with wider layouts for map/admin; no stretched mobile cards.
+## Tokens (current: "the last page of your notebook", 2026-12-29)
+FLAMES is a pen-and-paper game, so the app is that page. Source of truth: `src/app/globals.css`.
+- **Page:** ruled paper, light by default; the dark theme is the same desk at night. Ink is navy `#141a3c`.
+- **Pen and marker:** ballpoint blue (`--pen`, `--pen-fill`) for actions and handwriting; red marker (`--marker`) only for crossing out and unread marks.
+- **Chart paper:** pink, yellow, sky, mint, orange, lilac. Fixed in both themes; content on it sits inside `.on-paper` so contrast doesn't change. Spark is pink, Circle lilac, Hangouts yellow.
+- **Type:** Shrikhand for titles and names, Kalam for handwritten answers and notes, Geist for everything else. All self-hosted.
+- **Icons and art:** Phosphor icons; stickers use Microsoft Fluent Emoji (MIT). See `THIRD_PARTY_NOTICES.md`.
+- 4/8 spacing scale, minimum 44px targets, safe-area insets, WCAG AA text contrast in both themes.
 
 ## Navigation and screens
 Bottom navigation: Discover (Spark/Circle segmented toggle), Hangouts, Likes/Requests, Chats, Profile. Crush accessible from Spark and Likes, private list only. Notification bell and preferences accessible. Hide tabs in full-screen verification/celebrations as appropriate; preserve scroll/back behavior. Onboarding uses progress indicator, save drafts, permission rationale, graceful retry. Public landing has clear privacy explanation, 18+ notice and install guidance.

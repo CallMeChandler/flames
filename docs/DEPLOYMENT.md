@@ -75,5 +75,5 @@ Before real students join: `pnpm personas remove` and set `STAFF_TEST_PERSONAS=f
 
 1. Open a PR. CI runs lint, typecheck, unit and integration tests, build, then E2E (Chromium + WebKit).
 2. If the PR has a migration, read the SQL. Migrations must be **additive / backward compatible** (see `docs/RUNBOOK.md` → expand/contract) because the previous app version keeps running during rollout.
-3. Apply migrations (`pnpm db:deploy` against `DIRECT_URL`) **before** promoting the new app version.
+3. Apply migrations (`pnpm db:deploy` against `DIRECT_URL`) **before** promoting the new app version. Vercel deploys `main` automatically, so that means **before merging**. For example, `20261229094943_bans_and_stickers` only adds a table and optional columns: the old version keeps working with it, but the new version fails without it.
 4. Promote and watch the error rate and the report queue. Roll back using the runbook if needed.

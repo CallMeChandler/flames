@@ -129,6 +129,17 @@ export async function pass(actorId: string, raw: unknown) {
   });
 }
 
+/** Turns back to someone you skipped. Only ever touches your own pass. */
+export async function undoPass(actorId: string, raw: unknown) {
+  const input = z
+    .object({ targetId: z.string().min(1), mode: z.enum(["SPARK", "CIRCLE"]) })
+    .parse(raw);
+  await assertMember(actorId, { mode: input.mode });
+  await db.pass.deleteMany({
+    where: { actorId, targetId: input.targetId, mode: input.mode },
+  });
+}
+
 // ───────────── Likes ─────────────
 
 export const likeSchema = z

@@ -73,10 +73,10 @@ export function SignInForm({ demo }: { demo: boolean }) {
           noValidate
         >
           <div>
-            <h1 className="display text-4xl font-semibold">Welcome.</h1>
+            <h1 className="display text-[2.9rem] leading-none">Sign in or join</h1>
             <p className="text-ink-2 mt-2">
-              Use any personal email. We&apos;ll send you a 6-digit code — no password, no college
-              ID needed.
+              Use any personal email. We&apos;ll send you a 6-digit code, so there&apos;s no
+              password to remember and no college ID to dig out.
             </p>
           </div>
           <Field label="Email" error={error}>
@@ -102,13 +102,10 @@ export function SignInForm({ demo }: { demo: boolean }) {
             privacy notice.
           </p>
           {demo ? (
-            <p className="bg-surface text-ink-2 ring-line rounded-2xl p-4 text-sm ring-1">
-              <strong className="text-ink">Demo mode.</strong> Codes are captured locally — open{" "}
-              <a
-                className="text-coral-ink font-medium underline"
-                href="/dev/mailbox"
-                target="_blank"
-              >
+            <p className="bg-surface shadow-soft text-ink-2 rounded-2xl p-4 text-sm">
+              <strong className="text-ink">Demo mode.</strong> Codes are caught on this computer.
+              Open{" "}
+              <a className="text-pen font-medium underline" href="/dev/mailbox" target="_blank">
                 the dev mailbox
               </a>
               . Try a synthetic account like{" "}
@@ -127,7 +124,7 @@ export function SignInForm({ demo }: { demo: boolean }) {
           noValidate
         >
           <div>
-            <h1 className="display text-4xl font-semibold">Check your inbox.</h1>
+            <h1 className="display text-[2.9rem] leading-none">Check your inbox.</h1>
             <p className="text-ink-2 mt-2">
               We sent a code to <strong className="text-ink">{email}</strong>. It expires in 10
               minutes.
@@ -141,7 +138,7 @@ export function SignInForm({ demo }: { demo: boolean }) {
                 inputMode="numeric"
                 autoComplete="one-time-code"
                 maxLength={6}
-                className="text-center font-mono text-2xl tracking-[0.5em]"
+                className="hand text-pen h-16 text-center text-4xl font-bold tracking-[0.4em]"
                 value={code}
                 onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
               />
@@ -164,7 +161,7 @@ export function SignInForm({ demo }: { demo: boolean }) {
             </button>
             <button
               type="button"
-              className="tap text-coral-ink font-medium"
+              className="tap text-pen font-medium"
               onClick={() => sendCode()}
               disabled={busy}
             >

@@ -40,9 +40,6 @@ test("member screens have no serious accessibility violations", async ({ page })
   test.setTimeout(240_000);
   await signIn(page, "ira.demo@example.test");
   await expect(page).toHaveURL(/\/discover/);
-  const reveal = page.getByRole("dialog");
-  if (await reveal.isVisible({ timeout: 2000 }).catch(() => false))
-    await reveal.getByRole("button", { name: "Keep exploring" }).click();
   for (const path of [
     "/discover",
     "/likes",
@@ -67,7 +64,14 @@ test("admin console has no serious accessibility violations", async ({ page }) =
   await page.waitForURL((u) => !u.pathname.startsWith("/sign-in"));
   await page.goto("/admin");
   await audit(page, "/admin overview");
-  for (const tab of ["Report queue", "Missed connections", "Hotspots", "Audit log"]) {
+  for (const tab of [
+    "Report queue",
+    "Missed connections",
+    "User lookup",
+    "Bans",
+    "Hotspots",
+    "Audit log",
+  ]) {
     await page.getByRole("button", { name: tab }).click();
     await audit(page, `/admin ${tab}`);
   }

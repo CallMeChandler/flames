@@ -10,6 +10,7 @@ import { DemoBadge } from "@/components/ui/chip";
 import { EmptyState, ErrorState, LoadingList } from "@/components/ui/states";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/components/ui/cn";
+import { Bans } from "./bans";
 import { Personas } from "./personas";
 
 const TABS = [
@@ -19,6 +20,7 @@ const TABS = [
   ["missed", "Missed connections"],
   ["eligibility", "Eligibility"],
   ["users", "User lookup"],
+  ["bans", "Bans"],
   ["appeals", "Appeals"],
   ["hotspots", "Hotspots"],
   ["personas", "Test personas"],
@@ -28,20 +30,26 @@ type Tab = (typeof TABS)[number][0];
 
 export default function Admin() {
   const [tab, setTab] = useState<Tab>("overview");
+  const [banTarget, setBanTarget] = useState("");
+  const ban = (userId: string) => {
+    setBanTarget(userId);
+    setTab("bans");
+  };
   return (
     <div className="grid min-h-dvh md:grid-cols-[240px_1fr]">
       <aside className="border-line bg-surface min-w-0 border-b p-5 md:border-r md:border-b-0">
         <Link href="/app">
           <Logo size={24} />
         </Link>
-        <p className="text-ink-3 mt-2 text-xs font-semibold tracking-[0.14em] uppercase">
-          Trust & safety
-        </p>
+        <p className="text-ink-2 mt-2 text-sm font-semibold">Staff</p>
         <nav className="mt-6 flex gap-1 overflow-x-auto md:flex-col" aria-label="Admin sections">
           {TABS.map(([k, l]) => (
             <button
               key={k}
-              onClick={() => setTab(k)}
+              onClick={() => {
+                setBanTarget("");
+                setTab(k);
+              }}
               aria-current={tab === k ? "page" : undefined}
               className={cn(
                 "min-h-11 shrink-0 rounded-xl px-3 text-left text-sm font-medium whitespace-nowrap",
@@ -59,11 +67,12 @@ export default function Admin() {
       </aside>
       <main id="main" className="min-w-0 p-6 md:p-10">
         {tab === "overview" && <Overview />}
-        {tab === "reports" && <Reports />}
+        {tab === "reports" && <Reports onBan={ban} />}
         {tab === "photos" && <Photos />}
         {tab === "missed" && <Missed />}
         {tab === "eligibility" && <Eligibility />}
-        {tab === "users" && <Users />}
+        {tab === "users" && <Users onBan={ban} />}
+        {tab === "bans" && <Bans key={banTarget} initial={banTarget} />}
         {tab === "appeals" && <Appeals />}
         {tab === "hotspots" && <Hotspots />}
         {tab === "personas" && <Personas />}
@@ -76,7 +85,7 @@ export default function Admin() {
 function H({ title, sub }: { title: string; sub?: string }) {
   return (
     <header className="mb-6">
-      <h1 className="display text-3xl font-semibold">{title}</h1>
+      <h1 className="display text-3xl">{title}</h1>
       {sub ? <p className="text-ink-2 mt-1">{sub}</p> : null}
     </header>
   );
@@ -138,9 +147,9 @@ function Overview() {
         <>
           <dl className="grid grid-cols-2 gap-3 lg:grid-cols-3">
             {tiles.map(([label, value, note]) => (
-              <div key={label} className="bg-surface ring-line rounded-[22px] p-5 ring-1">
+              <div key={label} className="bg-surface shadow-soft rounded-paper p-5">
                 <dt className="text-ink-2 text-sm">{label}</dt>
-                <dd className="display mt-1 text-3xl font-semibold tabular-nums">{value}</dd>
+                <dd className="display mt-1 text-3xl tabular-nums">{value}</dd>
                 {note ? <dd className="text-ink-3 mt-1 text-xs">{note}</dd> : null}
               </div>
             ))}
@@ -176,7 +185,7 @@ type Report = {
   targetMediaUrl: string | null;
   createdAt: string;
 };
-function Reports() {
+function Reports({ onBan }: { onBan: (userId: string) => void }) {
   const qc = useQueryClient();
   const toast = useToast();
   const [status, setStatus] = useState("OPEN");
@@ -189,7 +198,7 @@ function Reports() {
   async function claim(r: Report, release: boolean) {
     try {
       await api(`/api/admin/reports/${r.id}/${release ? "release" : "claim"}`, { body: {} });
-      toast(release ? "Released back to the queue" : "Claimed — it's in IN_REVIEW", "success");
+      toast(release ? "Released back to the queue" : "Claimed. It's now in review", "success");
       setSel(null);
       qc.invalidateQueries({ queryKey: ["admin-reports"] });
     } catch (e) {
@@ -253,7 +262,7 @@ function Reports() {
                     onClick={() => setSel(r)}
                     className={cn(
                       "bg-surface w-full rounded-2xl p-4 text-left ring-1",
-                      sel?.id === r.id ? "ring-coral" : "ring-line",
+                      sel?.id === r.id ? "ring-marker" : "ring-line",
                     )}
                   >
                     <div className="flex justify-between gap-2 text-sm">
@@ -275,8 +284,8 @@ function Reports() {
                       <span className="text-ink-3">{new Date(r.createdAt).toLocaleString()}</span>
                     </div>
                     <p className="text-ink-2 mt-1 text-sm">
-                      {r.targetType} · target user {r.targetUserId?.slice(0, 8)}…
-                      {r.assignedToMe ? " · yours" : r.assigned ? " · claimed" : ""}
+                      {r.targetType}, about user {r.targetUserId?.slice(0, 8)}…
+                      {r.assignedToMe ? ", yours" : r.assigned ? ", claimed" : ""}
                     </p>
                   </button>
                 </li>
@@ -285,7 +294,7 @@ function Reports() {
           )}
         </div>
         {sel ? (
-          <div className="bg-surface ring-line space-y-4 rounded-[22px] p-5 ring-1">
+          <div className="bg-surface shadow-soft rounded-paper space-y-4 p-5">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-semibold">Report {sel.id.slice(0, 8)}</h2>
               {sel.status === "OPEN" ? (
@@ -298,15 +307,18 @@ function Reports() {
                 </Button>
               ) : null}
             </div>
+            {sel.targetUserId ? (
+              <Button size="sm" variant="danger" onClick={() => onBan(sel.targetUserId!)}>
+                Ban the reported account
+              </Button>
+            ) : null}
             {sel.details ? <p className="text-sm whitespace-pre-wrap">{sel.details}</p> : null}
             {sel.targetMediaUrl ? (
               <img src={sel.targetMediaUrl} alt="Reported image" className="max-h-64 rounded-xl" />
             ) : null}
             {sel.evidence.length ? (
               <div>
-                <p className="text-ink-3 mb-2 text-xs font-semibold tracking-wider uppercase">
-                  Selected evidence
-                </p>
+                <p className="mb-2 text-sm font-semibold">Selected evidence</p>
                 <ul className="space-y-1.5">
                   {sel.evidence.map((e) => (
                     <li
@@ -317,7 +329,7 @@ function Reports() {
                       )}
                     >
                       <span className="text-ink-3 text-xs">
-                        {e.fromReportedUser ? "Reported user" : "Reporter"} ·{" "}
+                        {e.fromReportedUser ? "Reported user" : "Reporter"},{" "}
                         {new Date(e.sentAt).toLocaleString()}
                       </span>
                       {e.mediaUrl ? (
@@ -413,9 +425,9 @@ function Missed() {
       ) : (
         <ul className="space-y-3">
           {q.data.items.map((p) => (
-            <li key={p.id} className="bg-surface ring-line rounded-2xl p-4 ring-1">
+            <li key={p.id} className="bg-surface shadow-soft rounded-2xl p-4">
               <p className="text-ink-3 text-xs">
-                {p.hangoutTitle} · {new Date(p.createdAt).toLocaleString()}
+                {p.hangoutTitle}, {new Date(p.createdAt).toLocaleString()}
                 {p.flagged ? (
                   <span className="text-danger-ink ml-2 font-semibold">
                     Flagged: may describe appearance
@@ -473,7 +485,7 @@ function Photos() {
       ) : (
         <ul className="grid grid-cols-2 gap-4 md:grid-cols-4">
           {q.data.items.map((p) => (
-            <li key={p.id} className="bg-surface ring-line overflow-hidden rounded-2xl ring-1">
+            <li key={p.id} className="bg-surface shadow-soft overflow-hidden rounded-2xl">
               {}
               <img
                 src={p.url}
@@ -526,7 +538,7 @@ function Eligibility() {
     <>
       <H
         title="Eligibility review"
-        sub="Manual age/campus decisions (admins only). This is not yet an approved launch process — see DECISIONS.md."
+        sub="Manual age/campus decisions (admins only). This is not yet an approved launch process. See DECISIONS.md."
       />
       {q.isLoading ? (
         <LoadingList />
@@ -588,7 +600,7 @@ type Summary = {
   actions: { action: string; reasonCode: string; createdAt: string }[];
   isDemo: boolean;
 };
-function Users() {
+function Users({ onBan }: { onBan: (userId: string) => void }) {
   const [q, setQ] = useState("");
   const [term, setTerm] = useState("");
   const [sel, setSel] = useState<string | null>(null);
@@ -619,10 +631,10 @@ function Users() {
         }}
       >
         <Input
-          aria-label="Search by name or user id"
+          aria-label="Search by name or account ID"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Name or user id"
+          placeholder="Name or account ID"
         />
         <Button type="submit">Search</Button>
       </form>
@@ -631,20 +643,28 @@ function Users() {
           {list.data?.items.map((u) => (
             <li key={u.userId}>
               <button
-                className="bg-surface ring-line w-full rounded-2xl p-3 text-left ring-1"
+                className="bg-surface shadow-soft w-full rounded-2xl p-3 text-left"
                 onClick={() => setSel(u.userId)}
               >
-                {u.displayName} · {u.status} {u.isDemo ? <DemoBadge /> : null}
+                {u.displayName}, {u.status.toLowerCase()} {u.isDemo ? <DemoBadge /> : null}
               </button>
             </li>
           ))}
         </ul>
         {detail.data ? (
-          <div className="bg-surface ring-line rounded-[22px] p-5 text-sm ring-1">
+          <div className="bg-surface shadow-soft rounded-paper p-5 text-sm">
             <h2 className="text-lg font-semibold">{detail.data.displayName}</h2>
-            <p className="text-ink-3">{detail.data.userId}</p>
+            <p className="text-ink-3 break-all">{detail.data.userId}</p>
+            <Button
+              size="sm"
+              variant="danger"
+              className="mt-3"
+              onClick={() => onBan(detail.data!.userId)}
+            >
+              Ban this account
+            </Button>
             <p className="mt-3">
-              Status: <strong>{detail.data.status}</strong> · Reports against:{" "}
+              Status: <strong>{detail.data.status}</strong>. Reports against:{" "}
               <strong>{detail.data.reportsAgainst}</strong>
             </p>
             <pre className="bg-surface-2 mt-3 rounded-xl p-3 text-xs">
@@ -653,7 +673,7 @@ function Users() {
             <ul className="mt-3 space-y-1">
               {detail.data.actions.map((a, i) => (
                 <li key={i}>
-                  {a.action} · {a.reasonCode} · {new Date(a.createdAt).toLocaleDateString()}
+                  {a.action}, {a.reasonCode}, {new Date(a.createdAt).toLocaleDateString()}
                 </li>
               ))}
             </ul>
@@ -685,9 +705,9 @@ function Appeals() {
       ) : (
         <ul className="space-y-3">
           {q.data.items.map((a) => (
-            <li key={a.id} className="bg-surface ring-line rounded-2xl p-4 ring-1">
+            <li key={a.id} className="bg-surface shadow-soft rounded-2xl p-4">
               <p className="text-ink-3 text-xs">
-                {a.userId} · {new Date(a.createdAt).toLocaleString()}
+                {a.userId}, {new Date(a.createdAt).toLocaleString()}
               </p>
               <p className="mt-2 whitespace-pre-wrap">{a.body}</p>
               <div className="mt-3 flex gap-2">
@@ -749,10 +769,10 @@ function Hotspots() {
       />
       <ul className="mb-8 grid gap-2 md:grid-cols-2">
         {list.data?.items.map((h) => (
-          <li key={h.id} className="bg-surface ring-line rounded-2xl p-3 ring-1">
+          <li key={h.id} className="bg-surface shadow-soft rounded-2xl p-3">
             {h.name}{" "}
             <span className="text-ink-3">
-              · {h.category} · ({h.mapX},{h.mapY})
+              {h.category} ({h.mapX},{h.mapY})
             </span>{" "}
             {h.isDemo ? <DemoBadge /> : null}
           </li>

@@ -159,7 +159,7 @@ export default function NewHangout() {
             )}
           </Field>
         </div>
-        <div className="divide-line bg-surface ring-line divide-y rounded-[22px] px-4 ring-1">
+        <div className="divide-line bg-surface shadow-soft rounded-paper divide-y px-4">
           <Toggle
             checked={f.approval}
             onChange={(v) => setF({ ...f, approval: v })}

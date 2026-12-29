@@ -19,7 +19,7 @@ export function Segmented<T extends string>({
     <div
       role="tablist"
       aria-label={label}
-      className="bg-surface-2 ring-line relative inline-flex rounded-full p-1 ring-1"
+      className="bg-surface shadow-soft relative inline-flex rounded-full p-1"
     >
       {options.map((o) => {
         const active = o.value === value;
@@ -30,8 +30,8 @@ export function Segmented<T extends string>({
             aria-selected={active}
             onClick={() => onChange(o.value)}
             className={cn(
-              "relative z-10 h-9 rounded-full px-5 text-sm font-semibold transition-colors",
-              active ? "text-bg" : "text-ink-2 hover:text-ink",
+              "relative z-10 h-10 rounded-full px-4 text-sm font-semibold transition-colors",
+              active ? (o.tone ? "text-night" : "text-bg") : "text-ink-2 hover:text-ink",
             )}
           >
             {active ? (
@@ -40,17 +40,17 @@ export function Segmented<T extends string>({
                 className={cn(
                   "absolute inset-0 -z-10 rounded-full",
                   o.tone === "circle"
-                    ? "bg-violet-ink dark:bg-violet"
+                    ? "bg-chart-lilac"
                     : o.tone === "hangout"
-                      ? "bg-amber-ink"
-                      : "bg-ink",
+                      ? "bg-chart-yellow"
+                      : o.tone === "spark"
+                        ? "bg-chart-pink"
+                        : "bg-ink",
                 )}
                 transition={{ type: "spring", stiffness: 500, damping: 38 }}
               />
             ) : null}
-            <span className={cn(active && o.tone === "circle" && "dark:text-[#151116]")}>
-              {o.label}
-            </span>
+            {o.label}
           </button>
         );
       })}

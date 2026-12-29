@@ -63,14 +63,14 @@ function InviteSheet({ circle, onClose }: { circle: C | null; onClose: () => voi
       ) : !q.data?.items.length ? (
         <EmptyState
           title="No friends to invite yet"
-          body="Add friends from Discover → Circle, then invite them here."
+          body="Add friends from Friends in Discover, then invite them here."
         />
       ) : (
         <ul className="space-y-2">
           {q.data.items.map((c) => (
             <li
               key={c.profile.userId}
-              className="bg-surface ring-line flex items-center gap-3 rounded-2xl p-3 ring-1"
+              className="bg-surface shadow-soft flex items-center gap-3 rounded-2xl p-3"
             >
               {c.profile.photoUrl ? (
                 <img
@@ -116,7 +116,7 @@ export default function CirclesPage() {
       await api(`/api/circles/${id}/${action}`, { body: {} });
       qc.invalidateQueries({ queryKey: ["circles"] });
       qc.invalidateQueries({ queryKey: ["conversations"] });
-      toast(action === "join" ? "Joined — find the group chat in Chats" : "Left circle", "success");
+      toast(action === "join" ? "You're in. The group chat is in Chats" : "Left circle", "success");
     } catch (e) {
       toast(e instanceof Error ? e.message : "Something went wrong", "error");
     }
@@ -140,7 +140,6 @@ export default function CirclesPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Circle"
         title="Interest circles"
         subtitle="Group chats around shared interests."
         right={
@@ -158,16 +157,18 @@ export default function CirclesPage() {
           <EmptyState title="No circles yet" body="Start one around something you love." />
         ) : (
           q.data.items.map((c) => (
-            <article key={c.id} className="bg-surface ring-line rounded-[22px] p-5 ring-1">
+            <article key={c.id} className="bg-surface shadow-soft rounded-paper p-5">
               <div className="flex items-center gap-2">
                 {c.interest ? <Chip tone="circle">{c.interest}</Chip> : null}
                 {c.visibility === "INVITE_ONLY" ? <Chip>Invite only</Chip> : null}
                 {c.isDemo ? <DemoBadge /> : null}
               </div>
-              <h2 className="display mt-2 text-2xl font-semibold">{c.name}</h2>
+              <h2 className="display mt-2 text-2xl">{c.name}</h2>
               <p className="text-ink-2 mt-1">{c.description}</p>
               <div className="mt-4 flex items-center justify-between">
-                <span className="text-ink-3 text-sm">{c.memberCount} members</span>
+                <span className="text-ink-3 text-sm">
+                  {c.memberCount} {c.memberCount === 1 ? "member" : "members"}
+                </span>
                 <div className="flex flex-wrap justify-end gap-2">
                   {!c.isOwner ? (
                     <Button

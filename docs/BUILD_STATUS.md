@@ -1,6 +1,6 @@
 # Build status
 
-_Last updated: 2026-12-01 (build session 2). Environment: Linux (Arch), Node 26.13.1, pnpm 12.25.1._
+_Last updated: 2026-12-29 (redesign and bans). Environment: Linux (Arch), Node 26.13.1, pnpm 12.25.1._
 
 **Summary:**
 
@@ -11,6 +11,21 @@ _Last updated: 2026-12-01 (build session 2). Environment: Linux (Arch), Node 26.
 - **Not deployed and not production-ready.** See the blockers below.
 
 Repository: `github.com/CallMeChandler/flames`. Session 1 is on `main`; session 2 is on the `build/remaining-work` branch.
+
+## 2026-12-29: the notebook redesign, and bans
+
+Branch `feat/last-page`. Decisions and reasons are in `DECISIONS.md`.
+
+- **New look and interactions, replacing the 2026-12-07 deck:** profiles are pages on coloured paper; likes are stickers dragged onto a photo or answer; the page corner turns to the next person and can be turned back; incoming likes are folded notes; hangouts are notices with tear-off tabs; a match plays the FLAMES game. Light and dark.
+- **Bans:** `/admin` → Bans, by account ID or email address, never by IP. Tests: `tests/integration/bans.test.ts`, `tests/e2e/bans.spec.ts`.
+- **Migration:** `20261229094943_bans_and_stickers` (additive). It must be applied to a database **before** this version is deployed against it.
+- **Bugs found while testing in a browser, and fixed:**
+  - the sticker tray wasn't pinned to the screen;
+  - letting go of a hangout tab early still sent the join request;
+  - a note was lost if sending the like failed;
+  - today's pick loaded late and moved the page while someone was aiming a sticker;
+  - the match screen waited for the server before closing.
+- **Dependency:** `mysql2` (an unused optional part of Better Auth) is pinned to a version patched for GHSA-f763-mv98-7rv9.
 
 ## 2026-12-07: motion redesign and staff test personas
 
@@ -36,8 +51,8 @@ Repository: `github.com/CallMeChandler/flames`. Session 1 is on `main`; session 
 |---|---|---|
 | Lint | `pnpm lint` | ✅ 0 errors, 0 warnings |
 | Types | `pnpm typecheck` | ✅ clean (strict, `noUncheckedIndexedAccess`) |
-| Unit | `pnpm test` | ✅ 40 passed (5 files) |
-| Integration | `pnpm test:integration` | ✅ 76 passed (12 files) on real PostgreSQL 18, migrations applied from an empty DB |
+| Unit | `pnpm test` | ✅ 51 passed (7 files) |
+| Integration | `pnpm test:integration` | ✅ 91 passed (14 files) on PostgreSQL 18, migrations applied from an empty DB |
 | E2E (Chromium) | `pnpm test:e2e` | ✅ 19 passed: mobile 375px + desktop, including the axe accessibility suite and dark mode |
 | Production build | `pnpm build` | ✅ |
 | Dependency audit | `pnpm audit --prod` | ✅ no known vulnerabilities |
@@ -136,7 +151,7 @@ Session 1 coverage (crush, discovery, likes and matches, chat, hangouts, onboard
 5. **Verification:** threshold calibration and real-device liveness tests.
 6. **Content and brand:**
    - real hotspots and photo rights;
-   - logo, typography and the `--coral-fill` token;
+   - logo, palette and typefaces;
    - legal review of the cannabis field.
 7. **Moderation:** staffing, response targets, escalation contacts. Fill in the `[OWNER]` items in `docs/MODERATION_SOP.md`.
 8. **Feature reviews:** before enabling Double Dates, Missed Connections, chat images or GIFs in production, the owner should review each flagged feature's defaults in `DECISIONS.md`.

@@ -1,4 +1,5 @@
 "use client";
+import { X } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
 import { useRef, useState } from "react";
@@ -17,7 +18,7 @@ type Photo = {
 };
 
 const STATE_LABEL: Record<string, string> = {
-  PENDING: "Awaiting verification",
+  PENDING: "Not checked yet",
   REVIEW_REQUIRED: "In review",
   PASSED: "Verified",
   FAILED: "Didn't match",
@@ -83,7 +84,7 @@ export function PhotoManager() {
         {slots.map((p, i) => (
           <div
             key={p?.id ?? `slot-${i}`}
-            className="bg-surface-2 ring-line relative aspect-[4/5] overflow-hidden rounded-[18px] ring-1"
+            className="bg-surface shadow-soft-2 rounded-paper relative aspect-[4/5] overflow-hidden"
           >
             <AnimatePresence>
               {p ? (
@@ -111,7 +112,7 @@ export function PhotoManager() {
                     className="absolute top-1 right-1 size-9 !min-h-9 !min-w-9 text-sm"
                     onClick={() => remove(p.id)}
                   >
-                    ✕
+                    <X size={16} weight="bold" aria-hidden />
                   </IconButton>
                 </motion.div>
               ) : i === photos.length ? (
@@ -149,7 +150,7 @@ export function PhotoManager() {
         <p className="text-ink-2 text-sm">
           {isLoading
             ? "Loading…"
-            : `${photos.length}/${PHOTO_MAX} photos · at least ${PHOTO_MIN}, including one clear solo photo of you.`}
+            : `${photos.length}/${PHOTO_MAX} photos. Add at least ${PHOTO_MIN}, including one clear solo photo of you.`}
         </p>
         <Button
           variant="secondary"

@@ -28,29 +28,29 @@ const RULES = [
 
 export default function Guidelines() {
   return (
-    <main id="main" className="pt-safe pb-safe mx-auto max-w-2xl px-5 py-6">
+    <main id="main" className="pt-safe pb-safe mx-auto max-w-2xl px-5 py-6 [--safe-min:1.5rem]">
       <Link href="/" aria-label="FLAMES home">
         <Logo />
       </Link>
-      <h1 className="display mt-10 text-4xl font-semibold">Community guidelines</h1>
+      <h1 className="display mt-10 text-4xl">Community guidelines</h1>
       <p className="text-ink-2 mt-3">
         Short version: be kind, be real, take no for an answer. Breaking these can lead to warnings,
         suspension or removal. You can appeal moderation decisions from Settings.
       </p>
       <ol className="mt-8 space-y-4">
         {RULES.map(([t, d], i) => (
-          <li key={t} className="bg-surface ring-line rounded-[22px] p-5 ring-1">
+          <li key={t} className="bg-surface shadow-soft rounded-paper p-5">
             <span className="text-ink-3 font-mono text-xs">0{i + 1}</span>
             <h2 className="mt-1 text-lg font-semibold">{t}</h2>
             <p className="text-ink-2 mt-1">{d}</p>
           </li>
         ))}
       </ol>
-      <section className="bg-ink text-bg mt-10 rounded-[22px] p-6">
+      <section className="bg-ink text-bg rounded-paper mt-10 p-6">
         <h2 className="text-lg font-semibold">If you feel unsafe</h2>
         <p className="text-bg/80 mt-2">
           Leave the situation and contact local emergency services if you&apos;re in danger. Then
-          block and report the person in the app — reports are confidential. (Campus safety contacts
+          block and report the person in the app. Reports are confidential. (Campus safety contacts
           will be listed here before launch.)
         </p>
       </section>

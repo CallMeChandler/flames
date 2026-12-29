@@ -2,55 +2,85 @@
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-/* ── Tokens. Text-safe variants (`*-ink`) meet WCAG AA on their surfaces; raw accents are for fills. ── */
+/* ── Tokens ─────────────────────────────────────────────────────────────────────────────────
+   The last page of a notebook: cool ruled paper, ballpoint blue, a red correcting pen, and six
+   colours of chart paper. `*-ink` and `pen` meet WCAG AA as text on every surface. */
 :root {
-  --bg: #fff4eb;
+  --bg: #e9edfb;
+  --rule: rgb(42 53 216 / 0.07);
   --surface: #ffffff;
-  --surface-2: #fbe8da;
-  --surface-3: #f5dccb;
-  --ink: #151116;
-  --ink-2: #5a4c56;
-  --ink-3: #7a6a74;
-  --line: rgb(21 17 22 / 0.1);
-  --line-strong: rgb(21 17 22 / 0.2);
-  --coral: #ff416c;
-  --coral-ink: #b3163d;
-  /* Filled surfaces that carry text: AA (≥4.5:1) with --on-accent. Brand coral is decoration. */
-  --coral-fill: #d81b55;
-  --ember: #ff7255;
-  --peach: #ffb76b;
-  --violet: #a78bfa;
-  --violet-ink: #5b3fc4;
-  --amber: #ffad66;
-  --amber-ink: #95480a;
-  --success-ink: #1f7a4a;
-  --danger-ink: #b3163d;
+  --surface-2: #dce2f6;
+  --surface-3: #c8d0ee;
+  --ink: #141a3c;
+  --ink-2: #424973;
+  --ink-3: #555c86;
+  --line: rgb(20 26 60 / 0.12);
+  --line-strong: rgb(20 26 60 / 0.24);
+  /* Ballpoint: links, handwriting, primary buttons. */
+  --pen: #2a35d8;
+  --pen-fill: #2a35d8;
   --on-accent: #ffffff;
-  --shadow: 0 1px 2px rgb(21 17 22 / 0.06), 0 8px 24px -8px rgb(21 17 22 / 0.12);
-  --shadow-lg: 0 2px 4px rgb(21 17 22 / 0.06), 0 24px 48px -16px rgb(21 17 22 / 0.24);
+  /* Red pen: badges, striking out, danger. */
+  --marker: #ee2b47;
+  --marker-ink: #bd1230;
+  /* Mode colours as fills, with a text-safe partner. */
+  --violet: #c9b8ff;
+  --violet-ink: #4d34bd;
+  --amber: #ffd84d;
+  --amber-ink: #6f4700;
+  --success-ink: #0f6b41;
+  --danger-ink: #bd1230;
+  --shadow: 0 1px 2px rgb(20 26 60 / 0.1), 0 6px 16px -8px rgb(20 26 60 / 0.22);
+  --shadow-lg: 0 2px 5px rgb(20 26 60 / 0.12), 0 26px 44px -20px rgb(20 26 60 / 0.42);
   color-scheme: light;
 }
+/* Same notebook under a desk lamp. Chart paper keeps its colour; the desk goes dark. */
 [data-theme="dark"] {
-  --bg: #151116;
-  --surface: #1e181f;
-  --surface-2: #281f27;
-  --surface-3: #33282f;
-  --ink: #fff4eb;
-  --ink-2: #d3c3cb;
-  --ink-3: #a8979f;
-  --line: rgb(255 244 235 / 0.1);
-  --line-strong: rgb(255 244 235 / 0.2);
-  --coral: #ff4f78;
-  --coral-ink: #ff8ea8;
-  --coral-fill: #ff4f78;
-  --violet-ink: #c4b2ff;
-  --amber-ink: #ffc58f;
-  --success-ink: #7fd8a6;
-  --danger-ink: #ff8ea8;
-  --on-accent: #151116;
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -8px rgb(0 0 0 / 0.5);
-  --shadow-lg: 0 2px 4px rgb(0 0 0 / 0.3), 0 24px 48px -16px rgb(0 0 0 / 0.6);
+  --bg: #0f1230;
+  --rule: rgb(169 178 255 / 0.06);
+  --surface: #1b2048;
+  --surface-2: #262c5c;
+  --surface-3: #343b74;
+  --ink: #eef1fb;
+  --ink-2: #c5cbec;
+  --ink-3: #a9b0da;
+  --line: rgb(238 241 251 / 0.13);
+  --line-strong: rgb(238 241 251 / 0.26);
+  --pen: #aab3ff;
+  --pen-fill: #97a2ff;
+  --on-accent: #0f1230;
+  --marker: #ff5a70;
+  --marker-ink: #ff98a5;
+  --violet-ink: #cfc1ff;
+  --amber-ink: #ffdf6e;
+  --success-ink: #8ee3b4;
+  --danger-ink: #ff98a5;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 6px 16px -8px rgb(0 0 0 / 0.6);
+  --shadow-lg: 0 2px 5px rgb(0 0 0 / 0.35), 0 26px 44px -20px rgb(0 0 0 / 0.8);
   color-scheme: dark;
+}
+/* Anything lying on chart paper reads the same in both themes. */
+.on-paper {
+  --bg: #e9edfb;
+  --rule: rgb(42 53 216 / 0.09);
+  --surface: #ffffff;
+  --surface-2: rgb(255 255 255 / 0.55);
+  --surface-3: rgb(255 255 255 / 0.7);
+  --ink: #141a3c;
+  --ink-2: #2f3560;
+  --ink-3: #3c4370;
+  --line: rgb(20 26 60 / 0.14);
+  --line-strong: rgb(20 26 60 / 0.3);
+  --pen: #2a35d8;
+  --pen-fill: #2a35d8;
+  --on-accent: #ffffff;
+  --marker: #ee2b47;
+  --marker-ink: #a80f29;
+  --danger-ink: #a80f29;
+  --violet-ink: #4d34bd;
+  --amber-ink: #6f4700;
+  --success-ink: #0b5533;
+  color: var(--ink);
 }
 
 @theme inline {
@@ -63,11 +93,10 @@
   --color-ink-3: var(--ink-3);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
-  --color-coral: var(--coral);
-  --color-coral-ink: var(--coral-ink);
-  --color-coral-fill: var(--coral-fill);
-  --color-ember: var(--ember);
-  --color-peach: var(--peach);
+  --color-pen: var(--pen);
+  --color-pen-fill: var(--pen-fill);
+  --color-marker: var(--marker);
+  --color-marker-ink: var(--marker-ink);
   --color-violet: var(--violet);
   --color-violet-ink: var(--violet-ink);
   --color-amber: var(--amber);
@@ -75,12 +104,22 @@
   --color-success-ink: var(--success-ink);
   --color-danger-ink: var(--danger-ink);
   --color-on-accent: var(--on-accent);
+  --color-chart-pink: #ff9ec7;
+  --color-chart-yellow: #ffd84d;
+  --color-chart-sky: #8fd0ff;
+  --color-chart-mint: #97e2b0;
+  --color-chart-orange: #ffb27a;
+  --color-chart-lilac: #c9b8ff;
+  --color-night: #141a3c;
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
+  --font-display: var(--font-shrikhand), ui-serif, Georgia, serif;
+  --font-hand: var(--font-kalam), "Comic Sans MS", cursive;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --shadow-soft: var(--shadow);
   --shadow-lift: var(--shadow-lg);
-  --radius-card: 22px;
+  --radius-paper: 14px;
+  --radius-2xl: 12px;
+  --radius-xl: 10px;
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -92,14 +131,17 @@
   body {
     @apply bg-bg text-ink font-sans antialiased;
     min-height: 100dvh;
+    /* Ruled paper. Scrolls with the page, like paper does. */
+    background-image: linear-gradient(to bottom, transparent 31px, var(--rule) 31px);
+    background-size: 100% 32px;
   }
   :focus-visible {
-    outline: 2.5px solid var(--coral-ink);
+    outline: 2.5px solid var(--pen);
     outline-offset: 2px;
     border-radius: 8px;
   }
   ::selection {
-    background: color-mix(in oklab, var(--coral) 30%, transparent);
+    background: color-mix(in oklab, var(--pen) 25%, transparent);
   }
   h1,
   h2,
@@ -113,13 +155,13 @@
 
 @layer utilities {
   .pt-safe {
-    padding-top: env(safe-area-inset-top);
+    padding-top: max(var(--safe-min, 0.75rem), env(safe-area-inset-top));
   }
   .pb-safe {
-    padding-bottom: env(safe-area-inset-bottom);
+    padding-bottom: max(var(--safe-min, 0.75rem), env(safe-area-inset-bottom));
   }
   .pb-nav {
-    padding-bottom: calc(88px + env(safe-area-inset-bottom));
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
   }
   .tap {
     min-height: 44px;
@@ -127,17 +169,35 @@
   }
   .display {
     font-family: var(--font-display);
-    font-variation-settings:
-      "SOFT" 100,
-      "WONK" 0;
-    letter-spacing: -0.02em;
+    font-weight: 400;
+    letter-spacing: -0.005em;
   }
-  .grain {
-    background-image: radial-gradient(
-      color-mix(in oklab, var(--ink) 6%, transparent) 0.6px,
-      transparent 0.6px
-    );
-    background-size: 3px 3px;
+  .hand {
+    font-family: var(--font-hand);
+  }
+  /* Ruled lines for sheets of paper inside the page. */
+  .ruled {
+    background-image: linear-gradient(to bottom, transparent 31px, var(--rule) 31px);
+    background-size: 100% 32px;
+  }
+  /* Die-cut sticker edge: one white outline around everything inside, whatever its shape. */
+  .die-cut {
+    filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff)
+      drop-shadow(0 -2px 0 #fff) drop-shadow(0 2px 3px rgb(20 26 60 / 0.35));
+  }
+  /* A name cut out of white paper. The outline is a copy behind the text, so the text itself keeps
+     one plain colour. */
+  .name-cutout {
+    position: relative;
+    isolation: isolate;
+  }
+  .name-cutout::before {
+    content: attr(data-text) / "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    -webkit-text-stroke: 9px #fff;
+    color: #fff;
   }
   .scrollbar-none {
     scrollbar-width: none;
@@ -177,86 +237,42 @@
   animation: shimmer 1.4s ease infinite;
 }
 
+/* Behind any overlay: blurred until it can't be read. The prefixed property must come first. */
+.sheet-scrim {
+  background: rgb(20 26 60 / 0.38);
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
+}
+
 /* ── Signature motion ─────────────────────────────────────────────────────────────────────── */
-/* Profile aura: three soft colour fields drifting on transforms only (cheap on phones). */
-.aura-blob {
+/* A red pen crossing something out: the line draws itself from left to right. */
+.strike {
+  position: relative;
+}
+.strike::after {
+  content: "";
   position: absolute;
-  width: 90%;
-  aspect-ratio: 1;
-  border-radius: 9999px;
-  animation: aura-drift 18s ease-in-out infinite alternate;
-  will-change: transform;
+  left: -8%;
+  right: -8%;
+  top: 46%;
+  height: 0.11em;
+  min-height: 2px;
+  border-radius: 99px;
+  background: var(--marker);
+  rotate: -14deg;
+  transform-origin: left center;
+  animation: strike 0.24s cubic-bezier(0.3, 0.7, 0.3, 1) var(--strike-delay, 0s) both;
 }
-@keyframes aura-drift {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(12%, 8%, 0) scale(1.15);
-  }
-  100% {
-    transform: translate3d(-8%, 14%, 0) scale(0.95);
-  }
-}
-
-/* The active photo in a profile story drifts very slowly (Ken Burns), restarting per photo. */
-.kenburns {
-  animation: kenburns 9s ease-out both;
-}
-@keyframes kenburns {
-  from {
-    transform: scale(1.08) translate3d(0, 1.5%, 0);
-  }
-  to {
-    transform: scale(1) translate3d(0, 0, 0);
-  }
-}
-
-/* Story progress segment fill. */
-@keyframes story-fill {
+@keyframes strike {
   from {
     transform: scaleX(0);
   }
-  to {
-    transform: scaleX(1);
-  }
 }
 
-/* Soft breathing glow for "someone liked you" style attention points. */
-.pulse-ring {
-  position: relative;
-}
-.pulse-ring::after {
-  content: "";
-  position: absolute;
-  inset: -4px;
-  border-radius: inherit;
-  border: 2px solid var(--coral);
-  animation: pulse-ring 2.2s ease-out infinite;
-  pointer-events: none;
-}
-@keyframes pulse-ring {
-  from {
-    opacity: 0.7;
-    transform: scale(0.96);
-  }
-  to {
-    opacity: 0;
-    transform: scale(1.12);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .aura-blob,
-  .kenburns,
-  .pulse-ring::after {
-    animation: none !important;
-  }
-}
-
-/* Page enter (src/app/(main)/template.tsx). Ends on `transform: none` so fixed children aren't trapped. */
+/* Page enter (src/app/(main)/template.tsx). No forwards fill: a filled transform animation keeps
+   trapping `position: fixed` children even when it ends on `none`. */
 .page-enter {
-  animation: page-enter 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: page-enter 0.32s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 @keyframes page-enter {
   from {

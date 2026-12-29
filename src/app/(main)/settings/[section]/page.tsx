@@ -1,4 +1,6 @@
 "use client";
+import { ArrowLeft } from "@phosphor-icons/react";
+import { useConfirm } from "@/components/ui/confirm";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -36,7 +38,7 @@ export default function SettingsSection() {
       <EmptyState
         title="Not found"
         action={
-          <Link href="/settings" className="text-coral-ink font-medium">
+          <Link href="/settings" className="text-pen font-medium">
             Back to settings
           </Link>
         }
@@ -46,7 +48,8 @@ export default function SettingsSection() {
     <div>
       <div className="px-5 pt-4">
         <button className="tap text-ink-2 text-sm font-medium" onClick={() => router.back()}>
-          ← Back
+          <ArrowLeft size={18} weight="bold" className="mr-1.5 inline" aria-hidden />
+          Back
         </button>
       </div>
       <PageHeader title={TITLES[section]!} />
@@ -95,7 +98,7 @@ function PhotosSection() {
       <PhotoManager />
       {needsVerify ? (
         <section>
-          <h2 className="display mb-3 text-2xl font-semibold">Verify new photos</h2>
+          <h2 className="display mb-3 text-2xl">Verify new photos</h2>
           <p className="text-ink-2 mb-4">
             New photos stay hidden until a quick live check confirms they&apos;re you.
           </p>
@@ -227,6 +230,7 @@ function NotificationsForm({ initial }: { initial: Prefs }) {
 }
 
 function Blocked() {
+  const confirm = useConfirm();
   const qc = useQueryClient();
   const q = useQuery({
     queryKey: ["blocked"],
@@ -245,14 +249,20 @@ function Blocked() {
       {q.data.items.map((b) => (
         <li
           key={b.userId}
-          className="bg-surface ring-line flex items-center justify-between rounded-2xl p-3 pl-4 ring-1"
+          className="bg-surface shadow-soft flex items-center justify-between rounded-2xl p-3 pl-4"
         >
           <span className="font-medium">{b.displayName}</span>
           <Button
             size="sm"
             variant="secondary"
             onClick={async () => {
-              if (confirm(`Unblock ${b.displayName}? Past matches and chats won't come back.`)) {
+              if (
+                await confirm({
+                  title: `Unblock ${b.displayName}?`,
+                  body: "Past matches and chats won't come back.",
+                  action: "Unblock",
+                })
+              ) {
                 await api(`/api/blocks/${b.userId}`, { method: "DELETE" });
                 qc.invalidateQueries({ queryKey: ["blocked"] });
               }
@@ -288,13 +298,13 @@ function Consents() {
       {q.data?.items.map((c) => (
         <li
           key={c.id}
-          className="bg-surface ring-line flex items-center justify-between gap-3 rounded-2xl p-4 ring-1"
+          className="bg-surface shadow-soft flex items-center justify-between gap-3 rounded-2xl p-4"
         >
           <div>
             <p className="font-medium">{c.purpose.replaceAll("_", " ").toLowerCase()}</p>
             <p className="text-ink-3 text-xs">
-              v{c.version} · {new Date(c.grantedAt).toLocaleDateString()}
-              {c.revokedAt ? ` · withdrawn ${new Date(c.revokedAt).toLocaleDateString()}` : ""}
+              version {c.version}, {new Date(c.grantedAt).toLocaleDateString()}
+              {c.revokedAt ? `, withdrawn ${new Date(c.revokedAt).toLocaleDateString()}` : ""}
             </p>
           </div>
           {!c.revokedAt && revocable.includes(c.purpose) ? (
@@ -326,7 +336,7 @@ function DataExport() {
       <a
         href="/api/account"
         download
-        className="bg-ink text-bg flex h-14 items-center justify-center rounded-[20px] font-semibold"
+        className="bg-ink text-bg rounded-paper flex h-14 items-center justify-center font-semibold"
       >
         Download my data
       </a>
@@ -366,7 +376,7 @@ function DeleteAccount() {
         </p>
         <p>
           Want a break instead? You can{" "}
-          <Link href="/settings" className="text-coral-ink font-medium underline">
+          <Link href="/settings" className="text-pen font-medium underline">
             pause your account
           </Link>
           .

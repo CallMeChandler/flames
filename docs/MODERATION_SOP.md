@@ -30,6 +30,7 @@ The queue sorts by severity, then oldest first. **Claim** a report before workin
 | `dismiss` | No violation | Report closed; reporter isn't told the outcome details |
 | `warn` | First, minor violation | Generic safety notice to the person |
 | `suspend` | Serious or repeated violation | Immediate sign-out; access closed; person can appeal |
+| **Ban** (`/admin` → Bans, ADMIN only) | Someone must not come back: confirmed danger, underage, repeat or evading a suspension | Signed out, hidden, hosted hangouts cancelled, no sign-in codes. Ban the email address too, or they can sign up again. Never by IP. Lifting restores the account |
 | `remove_photo` / `remove_prompt` / `remove_message` | Content breaks the guidelines | Content removed (images deleted from storage) |
 | `cancel_hangout` | Unsafe or policy-breaking event | Hangout cancelled for everyone; chat closed |
 | `remove_circle` | Circle exists to break the guidelines | Circle hidden; chat closed for all members |

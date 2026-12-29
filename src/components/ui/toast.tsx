@@ -1,4 +1,5 @@
 "use client";
+import { CheckCircle, WarningCircle } from "@phosphor-icons/react";
 import { AnimatePresence, motion } from "motion/react";
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
 
@@ -28,16 +29,20 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               animate={{ y: 0, opacity: 1, scale: 1 }}
               exit={{ y: -12, opacity: 0 }}
               transition={{ type: "spring", stiffness: 500, damping: 36 }}
-              className="bg-ink text-bg shadow-lift pointer-events-auto max-w-sm rounded-2xl px-4 py-3 text-sm font-medium"
+              className="bg-night shadow-lift pointer-events-auto flex max-w-sm items-center gap-2 rounded-full py-3 pr-5 pl-4 text-sm font-medium text-white"
             >
               {t.tone === "error" ? (
-                <span aria-hidden className="text-coral mr-1.5">
-                  ●
-                </span>
+                <WarningCircle
+                  weight="fill"
+                  className="size-5 shrink-0 text-[#ff8a99]"
+                  aria-hidden
+                />
               ) : t.tone === "success" ? (
-                <span aria-hidden className="text-peach mr-1.5 dark:text-[#95480a]">
-                  ●
-                </span>
+                <CheckCircle
+                  weight="fill"
+                  className="text-chart-mint size-5 shrink-0"
+                  aria-hidden
+                />
               ) : null}
               {t.text}
             </motion.div>

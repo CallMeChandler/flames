@@ -6,8 +6,8 @@ export default function GlobalError({ reset }: { error: Error; reset: () => void
       <body
         style={{
           fontFamily: "system-ui",
-          background: "#151116",
-          color: "#FFF4EB",
+          background: "#0F1230",
+          color: "#EEF1FB",
           display: "grid",
           placeItems: "center",
           minHeight: "100dvh",
@@ -23,9 +23,9 @@ export default function GlobalError({ reset }: { error: Error; reset: () => void
               marginTop: 16,
               height: 44,
               padding: "0 20px",
-              borderRadius: 16,
+              borderRadius: 99,
               border: 0,
-              background: "#FF416C",
+              background: "#2A35D8",
               color: "#fff",
               fontWeight: 600,
             }}

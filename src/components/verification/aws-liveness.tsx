@@ -23,7 +23,7 @@ type Props = {
  */
 export function AwsLiveness({ sessionId, config, onComplete, onError }: Props) {
   return (
-    <div className="overflow-hidden rounded-[22px]">
+    <div className="rounded-paper overflow-hidden">
       <FaceLivenessDetectorCore
         sessionId={sessionId}
         region={config.region}

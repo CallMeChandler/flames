@@ -34,6 +34,11 @@ export async function clearMail(email: string) {
 }
 
 export async function signIn(page: Page, email: string) {
+  // The demo members share one database, so a match from another test can be waiting to be shown.
+  const reveal = page.getByRole("dialog", { name: /wasn't just you|connections just click/ });
+  await page.addLocatorHandler(reveal, async () => {
+    await reveal.getByRole("button", { name: "Keep exploring" }).click();
+  });
   await clearMail(email);
   const consoleErrors: string[] = [];
   const onConsole = (m: { type(): string; text(): string }) => {

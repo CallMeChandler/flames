@@ -54,10 +54,10 @@ export function Gate({
       className="pt-safe pb-safe mx-auto flex min-h-dvh max-w-md flex-col justify-center px-6"
     >
       <Mark size={48} />
-      <h1 className="display mt-6 text-4xl font-semibold">{title}</h1>
+      <h1 className="display mt-6 text-4xl">{title}</h1>
       <p className="text-ink-2 mt-3 text-lg">{message}</p>
       {isStaff && reason === "LAUNCH_GATE_CLOSED" ? (
-        <p className="bg-surface-2 text-ink-2 ring-line mt-5 rounded-2xl p-4 text-sm ring-1">
+        <p className="bg-surface shadow-soft-2 text-ink-2 mt-5 rounded-2xl p-4 text-sm">
           <span className="text-ink font-semibold">Staff note:</span> the launch gate is closed on
           this deployment. Once the owner has signed off the eligibility process, set{" "}
           <code className="font-mono">LAUNCH_ELIGIBILITY_APPROVED=true</code> in the hosting

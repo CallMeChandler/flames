@@ -3,31 +3,25 @@ import { signIn } from "./helpers";
 
 test.use({ reducedMotion: "reduce" });
 
-test("demo member discovers, likes a prompt, manages crushes and sees hangouts", async ({
+test("demo member discovers, sticks a sticker on an answer, manages crushes and sees hangouts", async ({
   page,
 }) => {
   await signIn(page, "ira.demo@example.test");
   await expect(page).toHaveURL(/\/discover/);
-  // A pending one-time match celebration (if any) is shown first; it must be dismissible.
-  const reveal = page.getByRole("dialog", { name: /wasn't just you|connections just click/ });
-  if (await reveal.isVisible({ timeout: 3000 }).catch(() => false)) {
-    await reveal.getByRole("button", { name: "Keep exploring" }).click();
-    await expect(reveal).toBeHidden();
-  }
   const profile = page.getByRole("article").first();
   await expect(profile).toBeVisible();
   await expect(profile.getByText("Photo Verified").first()).toBeVisible();
 
-  // Like a prompt with a comment
+  // Tap to put a sticker on an answer, write a note, send
   await profile
-    .getByRole("button", { name: /Like .*'s answer/ })
+    .getByRole("button", { name: /Put a sticker on .*'s answer/ })
     .first()
     .click();
-  await page.getByLabel("Comment").fill("Love this answer");
-  await page.getByRole("button", { name: "Send like" }).click();
-  await expect(
-    page.getByText(/Like sent to|It's mutual/).or(page.getByRole("dialog")),
-  ).toBeVisible();
+  await page.getByLabel("Note").fill("Love this answer");
+  const saved = page.waitForResponse((r) => r.url().endsWith("/api/likes") && r.ok());
+  await page.getByRole("button", { name: /^Send to / }).click();
+  await saved;
+  await expect(page.getByLabel("Note")).toBeHidden();
 
   // Crush list is private: add via search
   await page.goto("/crush");
@@ -50,4 +44,30 @@ test("demo member discovers, likes a prompt, manages crushes and sees hangouts",
     () => document.documentElement.scrollWidth > window.innerWidth + 1,
   );
   expect(overflow).toBe(false);
+});
+
+test("stickers can be dragged on and peeled off, and a turned page can be turned back", async ({
+  page,
+}) => {
+  await signIn(page, "kabir.demo@example.test");
+  await expect(page).toHaveURL(/\/discover/);
+  const next = page.getByRole("button", { name: /^Next page, after / });
+  await expect(next).toBeVisible();
+
+  const sticker = (await page.getByRole("button", { name: "Wah! sticker" }).boundingBox())!;
+  const photo = (await page.getByRole("group", { name: /'s photos$/ }).boundingBox())!;
+  await page.mouse.move(sticker.x + 30, sticker.y + 30);
+  await page.mouse.down();
+  await page.mouse.move(sticker.x + 40, sticker.y - 60, { steps: 5 });
+  await page.mouse.move(photo.x + photo.width / 2, photo.y + 120, { steps: 5 });
+  await page.mouse.up();
+  await expect(page.getByLabel("Note")).toBeVisible();
+  await page.getByRole("button", { name: "Peel it off" }).click();
+  await expect(page.getByLabel("Note")).toBeHidden();
+
+  const first = (await next.getAttribute("aria-label"))!.replace("Next page, after ", "");
+  await next.click();
+  await expect(next).not.toHaveAccessibleName(`Next page, after ${first}`);
+  await page.getByRole("button", { name: `Go back to ${first}` }).click();
+  await expect(next).toHaveAccessibleName(`Next page, after ${first}`);
 });

@@ -44,7 +44,10 @@ export function ReportSheet({
           alsoBlock,
         },
       });
-      toast("Thanks — our team will review this. You won't be identified to them.", "success");
+      toast(
+        "Thank you. A person on our team will read this. You won't be identified to them.",
+        "success",
+      );
       onOpenChange(false);
       setReason("");
       setDetails("");
@@ -78,7 +81,7 @@ export function ReportSheet({
                 value={r.value}
                 checked={reason === r.value}
                 onChange={() => setReason(r.value)}
-                className="accent-[var(--coral)]"
+                className="accent-[var(--marker)]"
               />
               <span className="text-[15px]">{r.label}</span>
             </label>

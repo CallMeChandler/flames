@@ -10,12 +10,21 @@ import { EmptyState, ErrorState, LoadingList, PageHeader } from "@/components/ui
 import { Sheet } from "@/components/ui/sheet";
 import { useToast } from "@/components/ui/toast";
 import { ProfileView } from "@/components/dating/profile-view";
-import type { ProfileCard } from "@/components/dating/types";
+import type { Placed, ProfileCard } from "@/components/dating/types";
+import { StuckSticker } from "@/components/dating/stuck-sticker";
+import { Tape } from "@/components/paper/tape";
+import { PAPER_BG, paperFor, tiltFor } from "@/components/paper/paper";
+import { Art, Sticker } from "@/components/paper/sticker";
+import { cn } from "@/components/ui/cn";
+import { CaretRight, EyeSlash } from "@phosphor-icons/react";
 
 type Like = {
   id: string;
   comment: string | null;
-  target: { kind: "photo"; photoId: string } | { kind: "prompt"; question: string; answer: string };
+  sticker: Placed | null;
+  target:
+    | { kind: "photo"; photoId: string; url: string | null }
+    | { kind: "prompt"; question: string; answer: string };
   profile: ProfileCard;
 };
 type Req = {
@@ -33,42 +42,41 @@ export default function LikesPage() {
   return (
     <div>
       <PageHeader
-        title={active === "likes" ? "Likes you" : "Friend requests"}
+        title={active === "likes" ? "Notes for you" : "Requests"}
         subtitle={
           active === "likes"
-            ? "Only you can see who liked you."
-            : "Platonic connections from Circle."
-        }
-        right={
-          spark && circle ? (
-            <Segmented
-              label="Inbox type"
-              value={active}
-              onChange={setTab}
-              options={[
-                { value: "likes", label: "Likes", tone: "spark" },
-                { value: "requests", label: "Friends", tone: "circle" },
-              ]}
-            />
-          ) : null
+            ? "Someone stuck something on your page. Unfold a note to see who."
+            : "People from Circle who want to be friends."
         }
       />
+      {spark && circle ? (
+        <div className="px-5 pb-5">
+          <Segmented
+            label="Inbox type"
+            value={active}
+            onChange={setTab}
+            options={[
+              { value: "likes", label: "Likes", tone: "spark" },
+              { value: "requests", label: "Friends", tone: "circle" },
+            ]}
+          />
+        </div>
+      ) : null}
       {active === "likes" && spark ? (
         <>
           <div className="px-5 pb-3">
             <Link
               href="/crush"
-              className="bg-surface ring-line flex items-center justify-between rounded-[22px] p-4 ring-1"
+              className="bg-night rounded-paper flex items-center gap-3 p-4 text-white transition-transform active:scale-[0.98]"
             >
-              <span>
+              <EyeSlash size={26} weight="fill" className="text-chart-pink shrink-0" aria-hidden />
+              <span className="flex-1">
                 <span className="block font-semibold">Your crush list</span>
-                <span className="text-ink-2 block text-sm">
-                  Private. Nobody is told unless it&apos;s mutual.
+                <span className="block text-sm text-white/80">
+                  Nobody is told unless it&apos;s mutual.
                 </span>
               </span>
-              <span aria-hidden className="text-coral-ink text-2xl">
-                ✻
-              </span>
+              <CaretRight size={20} weight="bold" aria-hidden />
             </Link>
           </div>
           <IncomingLikes />
@@ -84,6 +92,9 @@ export default function LikesPage() {
     </div>
   );
 }
+
+/** Notes opened since the app was loaded. In memory only: nothing about likes is stored. */
+const opened = new Set<string>();
 
 function IncomingLikes() {
   const q = useQuery({ queryKey: ["likes"], queryFn: () => api<{ items: Like[] }>("/api/likes") });
@@ -114,61 +125,39 @@ function IncomingLikes() {
   if (!q.data?.items.length)
     return (
       <EmptyState
-        title="No likes yet"
-        body="When someone likes a photo or prompt of yours, they'll appear here."
+        art={<Art name="letter" size={80} />}
+        title="No notes yet"
+        body="When someone puts a sticker on your photo or an answer, a folded note lands here."
       />
     );
   return (
     <>
-      <ul className="grid grid-cols-2 gap-3 px-5">
+      <ul className="grid grid-cols-2 gap-x-4 gap-y-6 px-5 pt-3 pb-6">
         <AnimatePresence>
           {q.data.items.map((l, i) => (
             <motion.li
               key={l.id}
               layout
-              initial={{ opacity: 0, y: 24, rotate: i % 2 ? 3 : -3, scale: 0.94 }}
-              animate={{ opacity: 1, y: 0, rotate: 0, scale: 1 }}
+              initial={{ opacity: 0, y: -50, rotate: i % 2 ? 14 : -14 }}
+              animate={{ opacity: 1, y: 0, rotate: tiltFor(l.id, 3) }}
               transition={{
-                delay: Math.min(i * 0.06, 0.4),
+                delay: Math.min(i * 0.07, 0.42),
                 type: "spring",
-                stiffness: 300,
-                damping: 24,
+                stiffness: 260,
+                damping: 17,
               }}
-              exit={{ opacity: 0, scale: 0.9 }}
-              whileHover={{ y: -4 }}
-              whileTap={{ scale: 0.97 }}
+              exit={{ opacity: 0, scale: 0.85 }}
+              whileTap={{ scale: 0.95 }}
             >
-              <button
-                onClick={() => setOpen(l)}
-                className="bg-surface ring-line shadow-soft relative w-full overflow-hidden rounded-[22px] text-left ring-1"
-              >
-                <span
-                  aria-hidden
-                  className="bg-coral-fill text-on-accent shadow-lift pulse-ring absolute top-2.5 right-2.5 z-10 grid size-8 place-items-center rounded-full text-sm"
-                >
-                  ✻
-                </span>
-                {}
-                {l.profile.photos[0] ? (
-                  <img
-                    src={l.profile.photos[0].url}
-                    alt=""
-                    className="aspect-[4/5] w-full object-cover"
-                  />
-                ) : null}
-                <div className="p-3">
-                  <p className="font-semibold">
-                    {l.profile.displayName}, {l.profile.age}
-                  </p>
-                  <p className="text-ink-2 mt-0.5 line-clamp-2 text-sm">
-                    {l.comment
-                      ? `“${l.comment}”`
-                      : l.target.kind === "prompt"
-                        ? `Liked: ${l.target.question}`
-                        : "Liked your photo"}
-                  </p>
-                </div>
-              </button>
+              <Chit
+                l={l}
+                seen={opened.has(l.id)}
+                onOpen={() => {
+                  opened.add(l.id);
+                  setOpen(l);
+                }}
+                n={i + 1}
+              />
             </motion.li>
           ))}
         </AnimatePresence>
@@ -176,13 +165,11 @@ function IncomingLikes() {
       <Sheet
         open={!!open}
         onOpenChange={(o) => !o && setOpen(null)}
-        title={open ? `${open.profile.displayName} likes you` : ""}
-        description={open?.comment ? `“${open.comment}”` : undefined}
-      >
-        {open ? (
-          <div className="space-y-4">
-            <ProfileView p={open.profile} />
-            <div className="pb-safe bg-bg sticky bottom-0 grid grid-cols-2 gap-3 pt-3">
+        title={open ? `From ${open.profile.displayName}` : ""}
+        description={open ? "This is what they stuck on your page." : undefined}
+        footer={
+          open ? (
+            <div className="grid grid-cols-2 gap-3">
               <Button
                 variant="secondary"
                 size="lg"
@@ -195,10 +182,114 @@ function IncomingLikes() {
                 Match
               </Button>
             </div>
+          ) : null
+        }
+      >
+        {open ? (
+          <div className="space-y-6">
+            <Unfolded l={open} />
+            <ProfileView p={open.profile} />
           </div>
         ) : null}
       </Sheet>
     </>
+  );
+}
+
+/** A folded note. Closed it only shows the sticker; once opened it shows who it's from. */
+function Chit({ l, seen, onOpen, n }: { l: Like; seen: boolean; onOpen: () => void; n: number }) {
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label={
+        // Unopened notes are named by what's printed on them.
+        seen ? `Note from ${l.profile.displayName}, ${l.profile.age}` : undefined
+      }
+      className={cn(
+        "on-paper shadow-lift relative block aspect-[5/6] w-full overflow-hidden rounded-[6px] text-left",
+        PAPER_BG[paperFor(l.profile.userId)],
+      )}
+    >
+      {seen && l.profile.photos[0] ? (
+        <>
+          <img
+            src={l.profile.photos[0].url}
+            alt=""
+            className="absolute inset-2 h-[calc(100%-56px)] w-[calc(100%-16px)] rounded-[3px] object-cover"
+          />
+          <span className="hand absolute inset-x-3 bottom-2.5 truncate text-xl font-bold">
+            {l.profile.displayName}, {l.profile.age}
+          </span>
+        </>
+      ) : (
+        <>
+          {/* Fold lines: the paper is folded in three, then in half. */}
+          <span
+            aria-hidden
+            className="absolute inset-0 bg-[linear-gradient(to_bottom,transparent_33%,rgb(20_26_60/0.16)_33.4%,rgb(255_255_255/0.28)_34.2%,transparent_40%,transparent_66%,rgb(20_26_60/0.16)_66.4%,rgb(255_255_255/0.28)_67.2%,transparent_73%)]"
+          />
+          <span className="hand absolute top-3 left-4 text-xl font-bold">For you</span>
+          <span className="absolute inset-0 grid place-items-center pt-5">
+            {l.sticker ? (
+              <Sticker slug={l.sticker.slug} size={74} />
+            ) : (
+              <span className="die-cut">
+                <Art name="letter" size={74} />
+              </span>
+            )}
+          </span>
+          <span className="absolute right-3 bottom-3 text-sm font-semibold">
+            Unfold<span className="sr-only"> note {n}</span>
+          </span>
+        </>
+      )}
+    </button>
+  );
+}
+
+/** Your own photo or answer with their sticker on it, and what they wrote. Opens in folds. */
+function Unfolded({ l }: { l: Like }) {
+  return (
+    <div className="[perspective:900px]">
+      <motion.div
+        className={cn(
+          "on-paper shadow-lift relative origin-top rounded-[6px] p-4 pt-6",
+          PAPER_BG[paperFor(l.profile.userId)],
+        )}
+        initial={{ rotateX: -88, opacity: 0.4 }}
+        animate={{ rotateX: 0, opacity: 1 }}
+        transition={{ type: "spring", stiffness: 130, damping: 15, delay: 0.12 }}
+      >
+        <Tape className="-top-3 left-1/2 -translate-x-1/2 -rotate-2" />
+        <div className="relative mx-auto w-full max-w-[260px]">
+          {l.target.kind === "photo" ? (
+            l.target.url ? (
+              <img
+                src={l.target.url}
+                alt="Your photo"
+                className="aspect-[4/5] w-full rounded-[4px] border-8 border-white object-cover"
+              />
+            ) : (
+              <p className="rounded-[4px] bg-white p-5">One of your photos</p>
+            )
+          ) : (
+            <div className="rounded-[4px] bg-white p-4 pr-14">
+              <p className="text-ink-2 text-sm font-semibold">{l.target.question}</p>
+              <p className="hand text-pen mt-1 text-2xl leading-tight font-bold">
+                {l.target.answer}
+              </p>
+            </div>
+          )}
+          {l.sticker ? <StuckSticker s={l.sticker} size={64} /> : null}
+        </div>
+        {l.comment ? (
+          <p className="hand mt-5 text-center text-2xl leading-snug font-bold break-words">
+            {l.comment}
+          </p>
+        ) : null}
+      </motion.div>
+    </div>
   );
 }
 
@@ -234,7 +325,7 @@ function FriendRequests() {
       {d.incoming.length ? (
         <ul className="space-y-3">
           {d.incoming.map((r) => (
-            <li key={r.id} className="bg-surface ring-line rounded-[22px] p-4 ring-1">
+            <li key={r.id} className="bg-surface shadow-soft rounded-paper p-4">
               <div className="flex items-center gap-3">
                 {}
                 {r.profile.photos[0] ? (
@@ -253,7 +344,7 @@ function FriendRequests() {
                       r.profile.interests
                         .slice(0, 3)
                         .map((i) => i.label)
-                        .join(" · ")}
+                        .join(", ")}
                   </p>
                 </div>
               </div>
@@ -271,14 +362,12 @@ function FriendRequests() {
       ) : null}
       {d.outgoing.length ? (
         <section>
-          <h2 className="text-ink-3 mb-2 text-xs font-semibold tracking-[0.14em] uppercase">
-            Sent
-          </h2>
+          <h2 className="mb-2 font-semibold">Sent</h2>
           <ul className="space-y-2">
             {d.outgoing.map((r) => (
               <li
                 key={r.id}
-                className="bg-surface ring-line flex items-center justify-between rounded-2xl px-4 py-2 ring-1"
+                className="bg-surface shadow-soft rounded-paper flex items-center justify-between py-1.5 pr-1.5 pl-4"
               >
                 <span>{r.profile.displayName}</span>
                 <Button variant="ghost" size="sm" onClick={() => act(r.id, "cancel")}>

@@ -4,3 +4,6 @@ allowBuilds:
   esbuild: true
   prisma: true
   sharp: true
+# Optional peer of better-auth, never loaded here (we use PostgreSQL). Patched for GHSA-f763-mv98-7rv9.
+overrides:
+  mysql2: ">=3.25.0 <4"

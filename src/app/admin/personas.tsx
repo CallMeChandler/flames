@@ -48,7 +48,7 @@ export function Personas() {
   return (
     <>
       <header className="mb-6">
-        <h1 className="display text-3xl font-semibold">Test personas</h1>
+        <h1 className="display text-3xl">Test personas</h1>
         <p className="text-ink-2 mt-1 max-w-2xl">
           Synthetic DEMO profiles for trying likes, matches and chat yourself. Only staff accounts
           can see them, and they can only interact with staff, never with real members. Every action
@@ -175,7 +175,7 @@ function PersonaCard({
             ? `Requested ${targetName}`
             : null;
   return (
-    <article className="bg-surface ring-line flex h-full gap-4 rounded-[22px] p-4 ring-1">
+    <article className="bg-surface shadow-soft rounded-paper flex h-full gap-4 p-4">
       <div className="bg-surface-2 size-24 shrink-0 overflow-hidden rounded-2xl">
         {p.photoUrl ? <img src={p.photoUrl} alt="" className="size-full object-cover" /> : null}
       </div>
@@ -187,10 +187,10 @@ function PersonaCard({
           <DemoBadge />
         </div>
         <p className="text-ink-3 text-xs">
-          {p.gender.toLowerCase()} · {p.modes.map((m) => m.toLowerCase()).join(", ")}
+          {p.gender.toLowerCase()}, {p.modes.map((m) => m.toLowerCase()).join(", ")}
         </p>
         {state ? (
-          <p className="text-coral-ink text-sm font-medium" role="status">
+          <p className="text-pen text-sm font-medium" role="status">
             {state}
           </p>
         ) : null}
@@ -347,9 +347,9 @@ function ChatPanel({
           >
             <p
               className={cn(
-                "max-w-[80%] rounded-[20px] px-4 py-2.5 text-[15px] whitespace-pre-wrap",
+                "rounded-paper max-w-[80%] px-4 py-2.5 text-[15px] whitespace-pre-wrap",
                 m.mine
-                  ? "bg-coral-fill text-on-accent rounded-br-md"
+                  ? "bg-pen-fill text-on-accent rounded-br-md"
                   : "bg-surface ring-line rounded-bl-md ring-1",
               )}
             >

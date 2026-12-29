@@ -18,14 +18,14 @@ export default async function DevMailbox() {
       <p className="bg-ink text-bg inline-block rounded-md px-2 py-1 font-mono text-xs">
         DEV ONLY · captured email
       </p>
-      <h1 className="display mt-4 text-3xl font-semibold">Dev mailbox</h1>
+      <h1 className="display mt-4 text-3xl">Dev mailbox</h1>
       <p className="text-ink-2 mt-1">
         Outgoing email is captured here in demo mode. Nothing is sent.
       </p>
       <ul className="mt-6 space-y-3">
         {mails.length === 0 ? <li className="text-ink-3">No mail yet.</li> : null}
         {mails.map((m) => (
-          <li key={m.id} className="bg-surface ring-line rounded-2xl p-4 ring-1">
+          <li key={m.id} className="bg-surface shadow-soft rounded-2xl p-4">
             <div className="text-ink-3 text-xs">
               {m.createdAt.toISOString()} → {m.to}
             </div>

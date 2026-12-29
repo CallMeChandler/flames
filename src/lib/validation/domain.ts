@@ -38,21 +38,21 @@ export type ModeKey = (typeof MODES)[number];
 export const MODE_COPY: Record<ModeKey, { name: string; blurb: string }> = {
   SPARK: {
     name: "Spark",
-    blurb: "Dating, built around photos and prompts. Matches only happen when it's mutual.",
+    blurb: "Dating. Put a sticker on someone's page; you only match if they like you back.",
   },
   CIRCLE: {
     name: "Circle",
-    blurb: "Find friends who share your interests. Strictly platonic — no romantic likes.",
+    blurb: "Find friends who share your interests. Strictly platonic, with no romantic likes.",
   },
   HANGOUTS: {
     name: "Hangouts",
-    blurb: "Join or host plans at campus spots, scheduled or spontaneous.",
+    blurb: "Join or host small plans at campus spots.",
   },
 };
 
 export const INTENTIONS = [
   { value: "long_term", label: "Something long-term" },
-  { value: "open", label: "Open — seeing where it goes" },
+  { value: "open", label: "Open to seeing where it goes" },
   { value: "casual", label: "Something casual" },
   { value: "unsure", label: "Still figuring it out" },
 ] as const;

@@ -1,6 +1,13 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
-import { incomingLikes, respondToLike, sendLike } from "@/lib/services/spark";
+import {
+  discover,
+  incomingLikes,
+  pass,
+  respondToLike,
+  sendLike,
+  undoPass,
+} from "@/lib/services/spark";
 import { unmatch } from "@/lib/services/matches";
 import { member, resetDb } from "./helpers";
 
@@ -21,6 +28,21 @@ describe("Likes and matches", () => {
     await respondToLike(b.id, (r as { likeId: string }).likeId, "accept");
     expect(await db.match.count()).toBe(1);
     expect(await db.conversation.count({ where: { kind: "DATING" } })).toBe(1);
+  });
+
+  it("going back a page only undoes your own pass, in that mode", async () => {
+    const a = await member();
+    const b = await member();
+    const sees = async (viewer: string, id: string) =>
+      (await discover(viewer, "SPARK")).items.some((p) => p.userId === id);
+    await pass(a.id, { targetId: b.id, mode: "SPARK" });
+    await pass(b.id, { targetId: a.id, mode: "SPARK" });
+    expect(await sees(a.id, b.id)).toBe(false);
+    await undoPass(a.id, { targetId: b.id, mode: "CIRCLE" }).catch(() => {});
+    expect(await sees(a.id, b.id)).toBe(false);
+    await undoPass(a.id, { targetId: b.id, mode: "SPARK" });
+    expect(await db.pass.count({ where: { actorId: a.id } })).toBe(0);
+    expect(await db.pass.count({ where: { actorId: b.id } })).toBe(1);
   });
 
   it("concurrent mutual likes and accepts create exactly one match", async () => {

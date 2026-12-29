@@ -1,4 +1,5 @@
 "use client";
+import { ArrowLeft, CaretRight, Check } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
@@ -33,10 +34,10 @@ type StepProps = { onDone: () => void; back?: () => void };
 
 function Nav({ back, children }: { back?: () => void; children: ReactNode }) {
   return (
-    <div className="pb-safe from-bg via-bg sticky bottom-0 -mx-5 mt-10 flex gap-3 bg-gradient-to-t to-transparent px-5 pt-6 pb-5">
+    <div className="pb-safe from-bg via-bg sticky bottom-0 -mx-5 mt-10 flex gap-3 bg-gradient-to-t to-transparent px-5 pt-6 pb-5 [--safe-min:1.25rem]">
       {back ? (
         <Button type="button" variant="secondary" size="lg" onClick={back} aria-label="Back">
-          ←
+          <ArrowLeft size={22} weight="bold" aria-hidden />
         </Button>
       ) : null}
       <div className="flex-1">{children}</div>
@@ -135,7 +136,7 @@ export function Details({
       </Field>
       <Field
         label="Date of birth"
-        hint="Private — only your age is shown. It can't be changed later."
+        hint="Private. Only your age is shown. It can't be changed later."
       >
         {(a) => (
           <Input
@@ -226,7 +227,7 @@ export function Details({
           />
         )}
       </Field>
-      <fieldset className="bg-surface ring-line space-y-3 rounded-[22px] p-4 ring-1">
+      <fieldset className="bg-surface shadow-soft rounded-paper space-y-3 p-4">
         <legend className="sr-only">Agreements</legend>
         {(
           [
@@ -238,7 +239,7 @@ export function Details({
           <label key={k} className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px]">
             <input
               type="checkbox"
-              className="size-5 accent-[var(--coral)]"
+              className="size-5 accent-[var(--marker)]"
               checked={f[k]}
               onChange={(e) => setF((s) => ({ ...s, [k]: e.target.checked }))}
               disabled={!!p}
@@ -269,7 +270,7 @@ export function NotEligible() {
   return (
     <main id="main" className="grid min-h-dvh place-items-center px-6 text-center">
       <div className="max-w-sm">
-        <h1 className="display text-3xl font-semibold">FLAMES is for adults only.</h1>
+        <h1 className="display text-3xl">FLAMES is for adults only.</h1>
         <p className="text-ink-2 mt-3">
           Based on the date of birth you entered, you can&apos;t use FLAMES. If you made a mistake,
           contact support from the help page.
@@ -289,14 +290,14 @@ export function Modes({ own, onDone, back }: StepProps & { own: OwnProfile }) {
   });
   const { busy, error, save } = useSave();
   const tone = {
-    SPARK: "ring-coral bg-[color-mix(in_oklab,var(--coral)_8%,var(--surface))]",
-    CIRCLE: "ring-violet bg-[color-mix(in_oklab,var(--violet)_10%,var(--surface))]",
-    HANGOUTS: "ring-amber bg-[color-mix(in_oklab,var(--amber)_12%,var(--surface))]",
+    SPARK: "on-paper bg-chart-pink",
+    CIRCLE: "on-paper bg-chart-lilac",
+    HANGOUTS: "on-paper bg-chart-yellow",
   } as const;
   return (
     <div className="space-y-4">
       <p className="text-ink-2">
-        Pick any combination. Each mode is separate — being in Circle or Hangouts never means
+        Pick any combination. Each one is separate, so being in Circle or Hangouts never means
         you&apos;re open to dating. You can change this anytime.
       </p>
       {MODES.map((m) => {
@@ -310,20 +311,20 @@ export function Modes({ own, onDone, back }: StepProps & { own: OwnProfile }) {
             aria-checked={on}
             onClick={() => setV((s) => ({ ...s, [key]: !s[key] }))}
             className={cn(
-              "w-full rounded-[24px] p-5 text-left ring-2 transition-all duration-200 active:scale-[0.99]",
-              on ? tone[m] : "bg-surface ring-line",
+              "rounded-paper w-full p-5 text-left transition-[transform,background-color] duration-200 active:scale-[0.98]",
+              on ? cn(tone[m], "shadow-lift -rotate-1") : "bg-surface shadow-soft",
             )}
           >
             <div className="flex items-center justify-between">
-              <span className="display text-2xl font-semibold">{MODE_COPY[m].name}</span>
+              <span className="display text-3xl">{MODE_COPY[m].name}</span>
               <span
                 className={cn(
                   "grid size-7 place-items-center rounded-full text-sm transition",
-                  on ? "bg-ink text-bg" : "ring-line-strong ring-2",
+                  on ? "bg-night text-white" : "ring-line-strong ring-2",
                 )}
                 aria-hidden
               >
-                {on ? "✓" : ""}
+                {on ? <Check size={16} weight="bold" /> : null}
               </span>
             </div>
             <p className="text-ink-2 mt-1.5 text-[15px]">{MODE_COPY[m].blurb}</p>
@@ -400,7 +401,7 @@ export function Verify({ onDone, back }: StepProps) {
       </p>
       {loading ? null : passed && pending === 0 ? (
         <Card>
-          <p className="display text-2xl font-semibold">You&apos;re Photo Verified.</p>
+          <p className="display text-2xl">You&apos;re Photo Verified.</p>
           {approved < PHOTO_MIN ? (
             <div className="mt-2 space-y-3">
               <p className="text-ink-2 text-sm">
@@ -449,7 +450,7 @@ export function Prompts({
   const ready = answers.every((a) => a.promptId && a.answer.trim().length >= 2);
   return (
     <div className="space-y-5">
-      <p className="text-ink-2">Prompts give people something real to respond to. Keep it you.</p>
+      <p className="text-ink-2">Your answers give people something to reply to.</p>
       {answers.map((a, i) => (
         <Card key={i} className="space-y-3">
           <Field label={`Prompt ${i + 1}`}>
@@ -554,9 +555,7 @@ export function Interests({
         </section>
       ))}
       <section>
-        <h2 className="text-ink-3 mb-1 text-xs font-semibold tracking-[0.14em] uppercase">
-          Favourite campus spots (optional)
-        </h2>
+        <h2 className="mb-3 text-lg font-semibold">Favourite campus spots (optional)</h2>
         <p className="text-ink-2 mb-2.5 text-sm">
           Shown on your profile and used for date ideas. Up to 5.
         </p>
@@ -573,7 +572,7 @@ export function Interests({
         </div>
         {catalog.hotspots.some((h) => h.isDemo) ? (
           <p className="text-ink-3 mt-2 flex items-center gap-2 text-xs">
-            <DemoBadge /> Placeholder spots — the real campus list is still to come.
+            <DemoBadge /> Placeholder spots. The campus list is still to come.
           </p>
         ) : null}
       </section>
@@ -637,7 +636,7 @@ export function Lifestyle({
       <Card className="text-ink-2 text-[15px]">
         <strong className="text-ink">Entirely optional, and private by default.</strong> Private
         answers are never shown and never used for matching. Nothing here appears in notifications.
-        Leaving something blank is treated as unknown — never as a yes or no.
+        Leaving something blank is treated as unknown, never as a yes or no.
       </Card>
       {entries.map((e) => {
         const def = LIFESTYLE_OPTIONS[e.category];
@@ -677,7 +676,7 @@ export function Lifestyle({
                       <input
                         type="radio"
                         name={`vis-${e.category}`}
-                        className="mt-1 accent-[var(--coral)]"
+                        className="mt-1 accent-[var(--marker)]"
                         checked={e.visibility === v.value}
                         onChange={() => update(e.category, { visibility: v.value })}
                       />
@@ -778,7 +777,7 @@ export function Preferences({
     <div className="space-y-5">
       {sparkOn ? (
         <Card className="space-y-4">
-          <h2 className="display text-coral-ink text-xl font-semibold">Spark</h2>
+          <h2 className="display text-pen text-xl">Spark</h2>
           <div>
             <p className="mb-2 text-sm font-medium">I&apos;d like to meet</p>
             <div className="flex flex-wrap gap-2">
@@ -865,7 +864,7 @@ export function Preferences({
         </Card>
       ) : null}
       <Card className="space-y-4">
-        <h2 className="display text-violet-ink text-xl font-semibold">Circle</h2>
+        <h2 className="display text-violet-ink text-xl">Circle</h2>
         <AgeRange
           min={c.ageMin}
           max={c.ageMax}
@@ -958,7 +957,7 @@ export function Privacy({ own, onDone, back }: StepProps & { own: OwnProfile }) 
           checked={v.readReceipts}
           onChange={(x) => setV((s) => ({ ...s, readReceipts: x }))}
           label="Read receipts"
-          description="Reciprocal — you only see others' if yours are on."
+          description="This goes both ways: you only see other people's if yours are on."
         />
       </Card>
       <p className="text-ink-2 mt-4 text-sm">
@@ -1002,11 +1001,11 @@ export function Finish({ goTo }: { goTo: (s: OnboardingStep) => void }) {
             {missing.map((m) => (
               <li key={m.step}>
                 <button
-                  className="tap bg-surface ring-line flex w-full items-center justify-between rounded-2xl p-4 text-left ring-1"
+                  className="tap bg-surface shadow-soft flex w-full items-center justify-between rounded-2xl p-4 text-left"
                   onClick={() => goTo(m.step)}
                 >
                   <span>{m.message}</span>
-                  <span aria-hidden>→</span>
+                  <CaretRight size={18} weight="bold" aria-hidden />
                 </button>
               </li>
             ))}
@@ -1014,7 +1013,7 @@ export function Finish({ goTo }: { goTo: (s: OnboardingStep) => void }) {
         </>
       ) : (
         <Card>
-          <p className="display text-2xl font-semibold">Looking good.</p>
+          <p className="display text-2xl">Looking good.</p>
           <p className="text-ink-2 mt-1">Publish your profile to start discovering people.</p>
         </Card>
       )}

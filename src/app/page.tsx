@@ -1,120 +1,113 @@
 import Link from "next/link";
 import { Logo, Mark } from "@/components/brand/mark";
-import { HeroMark } from "@/components/brand/hero-mark";
+import { FlamesGame } from "@/components/motion/flames-game";
+import { Sticker } from "@/components/paper/sticker";
+import { Tape } from "@/components/paper/tape";
+import { buttonClass } from "@/components/ui/button-class";
 
-const PILLARS = [
+const MODES = [
   {
     name: "Spark",
-    tone: "bg-coral",
-    ink: "text-coral-ink",
-    copy: "Dating built around photos and prompts. Like something specific, add a line, and only match when it's mutual.",
+    paper: "bg-chart-pink md:-rotate-2",
+    copy: "Dating. Read someone's page, peel a sticker and stick it on the photo or answer you like. You only match if they like you back.",
   },
   {
     name: "Circle",
-    tone: "bg-violet",
-    ink: "text-violet-ink",
-    copy: "Find friends who share your interests. Strictly platonic — being in Circle never signals romantic interest.",
+    paper: "bg-chart-lilac md:translate-y-6 md:rotate-1",
+    copy: "Friends, and nothing else. Being in Circle never hints that you're interested in someone.",
   },
   {
     name: "Hangouts",
-    tone: "bg-amber",
-    ink: "text-amber-ink",
-    copy: "Small plans at campus spots, scheduled or spontaneous. Join, host, or just see what's on.",
+    paper: "bg-chart-yellow md:-translate-y-1 md:rotate-2",
+    copy: "Small plans at campus spots, pinned to a notice board. Tear off a tab to join, or put up your own.",
   },
 ];
 
-const NEVER = [
-  "No live location — ever. Hangouts use curated public spots, not GPS.",
-  "Your crush list is confidential. Nobody learns about it unless it's mutual.",
-  "Lifestyle details are private by default and never appear in notifications.",
-  "No public rejection counts, leaderboards, confession feeds or unsolicited DMs.",
-  "Photo Verified means your photos match a live selfie — it doesn't check age or enrollment, and we don't keep your selfie.",
+const RULES = [
+  "No live location, ever. Hangouts use public campus spots, not GPS.",
+  "Your crush list is secret. Nobody finds out unless they picked you too.",
+  "Lifestyle answers are private unless you choose to show them.",
+  "No public counts, leaderboards or confession pages, and no messages from strangers.",
+  "Photo Verified means someone's photos match a live selfie. It doesn't check age or enrollment, and we don't keep the selfie.",
 ];
 
 export default function Landing() {
   return (
     <main id="main" className="min-h-dvh overflow-x-clip">
-      <header className="pt-safe mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
+      <header className="pt-safe mx-auto flex max-w-6xl items-center justify-between px-5 py-5 [--safe-min:1.25rem]">
         <Logo />
-        <Link
-          href="/sign-in"
-          className="bg-ink text-bg inline-flex h-11 items-center rounded-2xl px-5 text-[15px] font-medium transition-opacity hover:opacity-90"
-        >
+        <Link href="/sign-in" className={buttonClass("ink", "sm")}>
           Sign in
         </Link>
       </header>
 
-      <section className="mx-auto grid max-w-6xl items-center gap-10 px-5 pt-6 pb-16 md:grid-cols-[1.1fr_1fr] md:pt-16">
+      <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 pt-6 pb-20 md:grid-cols-[1.15fr_1fr] md:pt-14">
         <div>
-          <p className="bg-surface text-ink-2 ring-line mb-5 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold tracking-wide ring-1">
-            <span className="bg-coral size-1.5 rounded-full" aria-hidden /> For adult BIT Mesra
-            students · 18+
-          </p>
-          <h1 className="display text-[3.25rem] leading-[0.95] font-semibold sm:text-7xl">
-            More than <br />
-            <em className="text-coral-ink font-medium italic">a match.</em>
+          <h1 className="display text-[clamp(4rem,19vw,6rem)] leading-[0.88] lg:text-[7.4rem]">
+            More than
+            <br />
+            <span className="bg-chart-yellow text-night -ml-2 inline-block -rotate-2 rounded-[10px] px-3 pt-1 pb-3 whitespace-nowrap">
+              a match.
+            </span>
           </h1>
-          <p className="text-ink-2 mt-6 max-w-md text-lg leading-relaxed">
-            Dating, friendship and campus plans — three separate modes you switch on only if you
-            want them. Private by default, mutual by design.
+          <p className="text-ink-2 mt-7 max-w-md text-lg leading-relaxed">
+            Dating, friends and campus plans for BIT Mesra students, 18+. It started on the last
+            page of a notebook, so go on. Play a round.
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link
-              href="/sign-in"
-              className="bg-coral-fill text-on-accent inline-flex h-14 items-center rounded-[20px] px-7 text-base font-semibold shadow-[0_10px_30px_-10px_var(--coral)] transition hover:brightness-105"
-            >
-              Get started
+          <div className="mt-7 flex flex-wrap gap-3">
+            <Link href="/sign-in" className={buttonClass("primary", "lg")}>
+              Make your page
             </Link>
-            <a
-              href="#privacy"
-              className="text-ink ring-line-strong hover:bg-surface inline-flex h-14 items-center rounded-[20px] px-5 text-base font-medium ring-1"
-            >
-              How privacy works
+            <a href="#privacy" className={buttonClass("ghost", "lg")}>
+              What we keep private
             </a>
           </div>
         </div>
-        <HeroMark />
+        <div className="relative mx-auto w-full max-w-[420px] md:rotate-2">
+          <Tape className="-top-3 left-1/2 -translate-x-1/2 -rotate-2" />
+          <FlamesGame />
+          <span className="absolute -top-9 -right-1 z-10 md:-right-8">
+            <Sticker slug="wah" size={78} />
+          </span>
+          <span className="absolute -bottom-10 -left-2 z-10 md:-left-10">
+            <Sticker slug="chai" size={74} />
+          </span>
+        </div>
       </section>
 
-      <section aria-labelledby="modes" className="mx-auto max-w-6xl px-5 pb-20">
-        <h2 id="modes" className="sr-only">
-          Three modes
+      <section aria-labelledby="modes" className="mx-auto max-w-6xl px-5 pb-24">
+        <h2 id="modes" className="display max-w-xl text-[2.6rem] leading-[1.02] md:text-6xl">
+          Three sections. Open only the ones you want.
         </h2>
-        <div className="grid gap-4 md:grid-cols-3">
-          {PILLARS.map((p, i) => (
+        <div className="mt-10 grid md:grid-cols-3">
+          {MODES.map((m) => (
             <article
-              key={p.name}
-              className="bg-surface shadow-soft ring-line relative overflow-hidden rounded-[28px] p-7 ring-1"
+              key={m.name}
+              className={`on-paper shadow-lift rounded-paper -mt-3 p-7 pb-12 first:mt-0 md:mt-0 md:min-h-[340px] ${m.paper}`}
             >
-              <div
-                className={`absolute -top-10 -right-10 size-32 rounded-full opacity-25 blur-2xl ${p.tone}`}
-                aria-hidden
-              />
-              <span className="text-ink-3 font-mono text-xs">0{i + 1}</span>
-              <h3 className={`display mt-3 text-3xl font-semibold ${p.ink}`}>{p.name}</h3>
-              <p className="text-ink-2 mt-3 leading-relaxed">{p.copy}</p>
+              <h3 className="display text-5xl">{m.name}</h3>
+              <p className="mt-4 text-[17px] leading-relaxed">{m.copy}</p>
             </article>
           ))}
         </div>
       </section>
 
-      <section id="privacy" aria-labelledby="privacy-h" className="bg-ink text-bg py-20">
+      <section id="privacy" aria-labelledby="privacy-h" className="bg-night py-20 text-white">
         <div className="mx-auto grid max-w-6xl gap-10 px-5 md:grid-cols-[1fr_1.3fr]">
           <div>
-            <Mark size={44} variant="inverse" />
-            <h2 id="privacy-h" className="display mt-6 text-4xl leading-tight font-semibold">
-              Built so you stay in control.
+            <h2 id="privacy-h" className="display text-[2.8rem] leading-[1.02] md:text-6xl">
+              Notes stay between the people they&apos;re for.
             </h2>
-            <p className="text-bg/75 mt-4 max-w-sm">
-              Every profile you see has passed photo verification. Blocks work everywhere,
-              instantly. You can pause, go incognito or delete your account at any time.
+            <p className="mt-5 max-w-sm text-white/80">
+              Blocking someone hides you from each other everywhere, straight away. You can pause,
+              go incognito or delete your account whenever you like.
             </p>
           </div>
-          <ul className="space-y-4">
-            {NEVER.map((n) => (
-              <li key={n} className="flex gap-4 rounded-2xl bg-white/5 p-5 ring-1 ring-white/10">
-                <span aria-hidden className="bg-coral mt-1 size-2 shrink-0 rounded-full" />
-                <span className="text-bg/90 leading-relaxed">{n}</span>
+          <ul className="hand text-chart-yellow space-y-5 text-2xl leading-snug font-bold">
+            {RULES.map((n) => (
+              <li key={n} className="flex gap-4">
+                <Mark size={22} variant="mono" title="" className="mt-1.5 shrink-0" />
+                <span>{n}</span>
               </li>
             ))}
           </ul>
@@ -122,21 +115,21 @@ export default function Landing() {
       </section>
 
       <section aria-labelledby="install" className="mx-auto max-w-6xl px-5 py-20">
-        <h2 id="install" className="display text-3xl font-semibold">
+        <h2 id="install" className="display text-[2.6rem] leading-[1.02]">
           Install it like an app
         </h2>
-        <div className="mt-6 grid gap-4 md:grid-cols-2">
-          <div className="bg-surface ring-line rounded-[22px] p-6 ring-1">
-            <h3 className="font-semibold">iPhone (Safari)</h3>
-            <p className="text-ink-2 mt-2">
-              Tap the Share button, then <strong>Add to Home Screen</strong>. Notifications on iOS
-              need iOS 16.4+ and the installed app.
+        <div className="mt-7 grid gap-8 md:grid-cols-2">
+          <div>
+            <h3 className="text-lg font-semibold">iPhone, in Safari</h3>
+            <p className="text-ink-2 mt-1.5">
+              Tap the Share button, then <strong>Add to Home Screen</strong>. Notifications need iOS
+              16.4 or later and the installed app.
             </p>
           </div>
-          <div className="bg-surface ring-line rounded-[22px] p-6 ring-1">
-            <h3 className="font-semibold">Android (Chrome)</h3>
-            <p className="text-ink-2 mt-2">
-              Open the ⋮ menu and choose <strong>Install app</strong> or{" "}
+          <div>
+            <h3 className="text-lg font-semibold">Android, in Chrome</h3>
+            <p className="text-ink-2 mt-1.5">
+              Open the menu and choose <strong>Install app</strong> or{" "}
               <strong>Add to Home screen</strong>.
             </p>
           </div>
@@ -144,13 +137,13 @@ export default function Landing() {
       </section>
 
       <footer className="pb-safe border-line border-t">
-        <div className="text-ink-3 mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm">
-          <span>FLAMES is for adults (18+) only. Pre-release build — not open to the public.</span>
+        <div className="text-ink-2 mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm">
+          <span>FLAMES is only for adults aged 18 and over.</span>
           <nav className="flex gap-5">
-            <Link href="/guidelines" className="hover:text-ink">
+            <Link href="/guidelines" className="hover:text-ink underline-offset-4 hover:underline">
               Community guidelines
             </Link>
-            <Link href="/privacy" className="hover:text-ink">
+            <Link href="/privacy" className="hover:text-ink underline-offset-4 hover:underline">
               Privacy
             </Link>
           </nav>

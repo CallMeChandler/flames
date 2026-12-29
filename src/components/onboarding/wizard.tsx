@@ -8,6 +8,8 @@ import { ONBOARDING_STEPS, type OnboardingStep } from "@/lib/validation/domain";
 import { Logo } from "@/components/brand/mark";
 import { LoadingList, ErrorState } from "@/components/ui/states";
 import { authClient } from "@/lib/auth/client";
+import { cn } from "@/components/ui/cn";
+import { PAPER_BG, PAPERS } from "@/components/paper/paper";
 import * as S from "./steps";
 
 export type Catalog = {
@@ -50,16 +52,16 @@ export type OwnProfile = {
 };
 
 const TITLES: Record<OnboardingStep | "done", string> = {
-  details: "The basics",
+  details: "First, the basics",
   modes: "What are you here for?",
-  photos: "Add your photos",
-  verify: "Verify it's you",
-  prompts: "Three prompts",
-  interests: "Your interests",
-  lifestyle: "Lifestyle & vibe",
-  preferences: "Your preferences",
-  privacy: "Privacy",
-  done: "All set",
+  photos: "Tape in some photos",
+  verify: "Check it's you",
+  prompts: "Answer three questions",
+  interests: "What are you into?",
+  lifestyle: "Lifestyle",
+  preferences: "Who do you want to meet?",
+  privacy: "Who can see what",
+  done: "Your page is ready",
 };
 
 export function Wizard({ initialStep, denied }: { initialStep: string; denied: boolean }) {
@@ -106,20 +108,23 @@ export function Wizard({ initialStep, denied }: { initialStep: string; denied: b
         className="mb-8"
         aria-label={`Step ${Math.min(idx + 1, ONBOARDING_STEPS.length)} of ${ONBOARDING_STEPS.length}`}
       >
-        <div className="flex gap-1.5" aria-hidden>
+        <ol className="flex items-end gap-1" aria-hidden>
           {ONBOARDING_STEPS.map((s, i) => (
-            <div key={s} className="bg-surface-3 h-1.5 flex-1 overflow-hidden rounded-full">
-              <motion.div
-                className="bg-coral h-full rounded-full"
-                initial={false}
-                animate={{ width: i < idx ? "100%" : i === idx ? "50%" : "0%" }}
-                transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-              />
-            </div>
+            <motion.li
+              key={s}
+              className={cn(
+                "h-9 flex-1 origin-bottom rounded-t-[7px]",
+                i <= idx ? PAPER_BG[PAPERS[i % PAPERS.length]!] : "bg-surface-3",
+              )}
+              initial={false}
+              animate={{ scaleY: i === idx ? 1 : i < idx ? 0.62 : 0.34 }}
+              transition={{ type: "spring", stiffness: 380, damping: 22 }}
+            />
           ))}
-        </div>
-        <p className="text-ink-3 mt-3 text-xs font-semibold tracking-[0.14em] uppercase">
-          Step {Math.min(idx + 1, ONBOARDING_STEPS.length)} of {ONBOARDING_STEPS.length}
+        </ol>
+        <div className="bg-ink h-[3px] rounded-full" aria-hidden />
+        <p className="text-ink-2 mt-3 text-sm font-semibold">
+          Page {Math.min(idx + 1, ONBOARDING_STEPS.length)} of {ONBOARDING_STEPS.length}
         </p>
       </div>
       {catalog.isLoading || own.isLoading ? (
@@ -144,9 +149,7 @@ export function Wizard({ initialStep, denied }: { initialStep: string; denied: b
             transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
             className="pb-16"
           >
-            <h1 className="display -mt-6 mb-8 text-[2.1rem] leading-tight font-semibold">
-              {TITLES[step]}
-            </h1>
+            <h1 className="display -mt-5 mb-7 text-[2.9rem] leading-[1]">{TITLES[step]}</h1>
             {step === "details" && (
               <S.Details own={own.data!} onDone={next} onDenied={() => setDenied(true)} />
             )}

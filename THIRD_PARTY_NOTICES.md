@@ -11,3 +11,7 @@ Artwork, icons and typefaces that ship with FLAMES. npm packages carry their own
 | Geist and Geist Mono, `geist` | Interface text | SIL OFL 1.1, © Vercel | https://github.com/vercel/geist-font |
 
 The sticker words, the FLAMES mark and the page layouts are original to this project.
+
+## Campus map data
+
+`src/components/hangouts/campus-geometry.ts` is made from OpenStreetMap data, © OpenStreetMap contributors, available under the [Open Database License](https://www.openstreetmap.org/copyright). The map in the app shows this credit.

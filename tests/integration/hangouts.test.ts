@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import {
   cancelHangout,
   createHangout,
+  createQuickHangout,
   decideRequest,
   feed,
   getHangout,
@@ -100,5 +101,68 @@ describe("Hangouts", () => {
   it("requires the Hangouts mode", async () => {
     const host = await member({ modes: ["SPARK"] });
     await expect(plan(host.id)).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+});
+
+describe("Free right now", () => {
+  const quick = async (hostId: string, extra: Record<string, unknown> = {}) => {
+    const { hotspot } = await catalog();
+    return createQuickHangout(hostId, {
+      plan: "chai",
+      hotspotId: hotspot.id,
+      inMinutes: 10,
+      capacity: 4,
+      visibility: "MEMBERS",
+      ...extra,
+    });
+  };
+  const befriend = (a: string, b: string) => {
+    const [userLowId, userHighId] = [a, b].sort() as [string, string];
+    return db.friendship.create({ data: { userLowId, userHighId, status: "ACTIVE" } });
+  };
+
+  it("starts when it says, ends 45 minutes later, and anyone in Hangouts can join", async () => {
+    const host = await member();
+    const other = await member();
+    const { id } = await quick(host.id);
+    const h = await db.hangout.findUniqueOrThrow({ where: { id } });
+    expect(Math.abs(h.startsAt.getTime() - Date.now() - 10 * 60_000)).toBeLessThan(5_000);
+    expect(h.endsAt.getTime() - h.startsAt.getTime()).toBe(45 * 60_000);
+    expect((await feed(other.id)).find((x) => x.id === id)).toMatchObject({ quick: true });
+    expect((await joinHangout(other.id, id)).status).toBe("ACCEPTED");
+  });
+
+  it("allows one at a time, even when two are sent together", async () => {
+    const host = await member();
+    const r = await Promise.allSettled([quick(host.id), quick(host.id), quick(host.id)]);
+    expect(r.filter((x) => x.status === "fulfilled")).toHaveLength(1);
+    const { id } = await db.hangout.findFirstOrThrow({ where: { hostId: host.id } });
+    await cancelHangout(host.id, id);
+    await quick(host.id);
+  });
+
+  it("only accepts the listed plans, times and spots", async () => {
+    const host = await member();
+    await expect(quick(host.id, { plan: "smoke" })).rejects.toBeTruthy();
+    await expect(quick(host.id, { inMinutes: 600 })).rejects.toBeTruthy();
+    await expect(quick(host.id, { capacity: 50 })).rejects.toBeTruthy();
+    await expect(quick(host.id, { hotspotId: "nowhere" })).rejects.toMatchObject({
+      code: "VALIDATION",
+    });
+  });
+
+  it("tells friends who use Hangouts, and nobody who is blocked or a stranger", async () => {
+    const host = await member();
+    const friend = await member();
+    const blocked = await member();
+    const stranger = await member();
+    await befriend(host.id, friend.id);
+    await befriend(host.id, blocked.id);
+    await db.block.create({ data: { actorId: blocked.id, targetId: host.id } });
+    const { id } = await quick(host.id, { visibility: "FRIENDS" });
+    const told = await db.notification.findMany({ where: { type: "FRIEND_FREE", refId: id } });
+    expect(told.map((n) => n.userId)).toEqual([friend.id]);
+    expect((await feed(stranger.id)).some((x) => x.id === id)).toBe(false);
+    await expect(joinHangout(stranger.id, id)).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
 });

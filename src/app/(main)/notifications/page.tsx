@@ -20,6 +20,7 @@ const HREF: Record<string, (ref: string | null) => string> = {
   NEW_MESSAGE: (r) => (r ? `/chats/${r}` : "/chats"),
   FRIEND_REQUEST: () => "/likes",
   FRIEND_ACCEPTED: (r) => (r ? `/chats/${r}` : "/friends"),
+  FRIEND_FREE: (r) => (r ? `/hangouts/${r}` : "/hangouts"),
   HANGOUT_UPDATE: (r) => (r ? `/hangouts/${r}` : "/hangouts"),
   CIRCLE_INVITE: () => "/circles",
   DOUBLE_DATE: () => "/double-dates",

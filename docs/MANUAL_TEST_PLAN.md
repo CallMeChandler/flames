@@ -134,6 +134,7 @@ The setup now exists: Ira↔Kabir and Meher↔Vihaan are matches, and Ira↔Mehe
 ## 9. Hangouts
 
 - [ ] Ira → Hangouts → browse **Feed**, **Map** and **Mine**. The map should show spots on the illustrated map and never ask for your location.
+- [ ] Ira → **Free right now?** → pick a spot and 10 minutes → **Put it up**. **Expect:** a countdown note at the top for everyone. Kabir can **Join** from it, and Ira can't put up a second one until it ends or is cancelled.
 - [ ] Ira → **Host a hangout**: approval-based, capacity 3, starting tomorrow. **Expect:** it appears in the feed.
 - [ ] Kabir → open it → pull off the **Ask to join** tab. Letting go early must not send a request. Ira approves. **Expect:** Kabir is in the hangout chat.
 - [ ] Vihaan → request to join. Ira approves. **Expect:** the hangout shows **Full**, and Meher can't join.
@@ -143,6 +144,7 @@ The setup now exists: Ira↔Kabir and Meher↔Vihaan are matches, and Ira↔Mehe
 
 ## 10. Missed Connections
 
+- [ ] Ira → **Free right now?** → pick a spot and 10 minutes → **Put it up**. **Expect:** a countdown note at the top for everyone. Kabir can **Join** from it, and Ira can't put up a second one until it ends or is cancelled.
 - [ ] Ira → **Host a hangout**: open joining, **starting about 2 minutes from now**, lasting 1 hour. Kabir joins.
 - [ ] Wait until the start time, then Ira opens the hangout page. **Expect:** a "Missed connections" section with a post box.
 - [ ] Post `my insta is xyz, we talked chess`. **Expect:** refused (contact details).
@@ -185,7 +187,7 @@ Before starting, as Ira, report Kabir: ⋯ → Report → **Harassment**, with r
 - [ ] **Report queue:** action Kabir's circle report with **remove_circle**. **Expect:** the circle disappears for everyone and its chat closes.
 - [ ] **Eligibility:** approve `you3` if you did the optional step in §2.
 - [ ] **User lookup:** search "Ira". **Expect:** a minimal summary (status, eligibility states, report count), with no messages, crushes, lifestyle or DOB.
-- [ ] **Hotspots:** add one. **Expect:** it appears in the hangout spot picker.
+- [ ] **Hotspots:** pick a yellow spot and click the map where it is, then **Save spot**. **Expect:** its pin shows on the Hangouts map. Add a new spot. **Expect:** it appears in the hangout spot picker.
 - [ ] **Bans:** ban `vihaan.demo@example.test` by email. **Expect:** Vihaan is signed out, disappears from Discover, and gets an email saying the address can't be used instead of a code. **Lift ban**. **Expect:** Vihaan can sign in and is visible again.
 - [ ] **Bans:** try to ban the admin's own address. **Expect:** refused.
 - [ ] **Audit log:** every admin view and action above is listed.

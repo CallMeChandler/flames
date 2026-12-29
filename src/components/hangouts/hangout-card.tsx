@@ -22,6 +22,7 @@ export type HangoutCardData = {
   isHost: boolean;
   myStatus: string | null;
   isDemo: boolean;
+  quick: boolean;
 };
 
 export function when(startsAt: string, endsAt: string) {

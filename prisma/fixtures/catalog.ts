@@ -62,85 +62,59 @@ export const INTERESTS: [string, string, string][] = [
 ];
 
 /** DEMO hotspots — fictional names and positions on the stylised SVG map. Replace with the real inventory. */
-export const DEMO_HOTSPOTS = [
-  {
-    slug: "demo-lakeside-steps",
-    name: "Lakeside Steps (demo)",
-    aliases: ["the steps"],
-    category: "outdoors",
-    description: "Wide stone steps by the water. Good for sunsets and long conversations.",
-    accessibilityNotes: "Step-free viewing area at the top.",
-    mapX: 220,
-    mapY: 300,
-  },
-  {
-    slug: "demo-chai-corner",
-    name: "Chai Corner (demo)",
-    aliases: ["cc"],
-    category: "food",
-    description: "Tiny stall, big cups. The default answer to 'chai?'.",
-    accessibilityNotes: "Ground level, outdoor seating.",
-    mapX: 520,
-    mapY: 420,
-  },
-  {
-    slug: "demo-library-lawn",
-    name: "Library Lawn (demo)",
-    aliases: ["the lawn"],
-    category: "study",
-    description: "Open lawn outside the library for group study breaks.",
-    accessibilityNotes: "Paved path to the lawn edge.",
-    mapX: 640,
-    mapY: 240,
-  },
-  {
-    slug: "demo-court-3",
-    name: "Court Three (demo)",
-    aliases: ["c3"],
-    category: "sports",
-    description: "Shared courts for evening games.",
-    accessibilityNotes: "Spectator benches on the paved side.",
-    mapX: 780,
-    mapY: 560,
-  },
-  {
-    slug: "demo-amphitheatre",
-    name: "Open Amphitheatre (demo)",
-    aliases: ["amphi"],
-    category: "music",
-    description: "Curved seating used for jam sessions and open mics.",
-    accessibilityNotes: "Ramp access to the lowest tier.",
-    mapX: 400,
-    mapY: 640,
-  },
-  {
-    slug: "demo-canteen-terrace",
-    name: "Canteen Terrace (demo)",
-    aliases: ["terrace"],
-    category: "food",
-    description: "Covered terrace with long tables. Busy at lunch, calm after 4.",
-    accessibilityNotes: "Lift available.",
-    mapX: 300,
-    mapY: 500,
-  },
-  {
-    slug: "demo-hilltop-bench",
-    name: "Hilltop Bench (demo)",
-    aliases: ["the bench"],
-    category: "walk",
-    description: "A gentle climb to a bench with a view. Best for walk-and-talks.",
-    accessibilityNotes: "Unpaved incline; not step-free.",
-    mapX: 860,
-    mapY: 180,
-  },
-  {
-    slug: "demo-maker-room",
-    name: "Maker Room (demo)",
-    aliases: ["workshop"],
-    category: "creative",
-    description: "Shared workspace for builds, sketches and side projects.",
-    accessibilityNotes: "Ground floor, wide doors.",
-    mapX: 600,
-    mapY: 760,
-  },
+/**
+ * Campus spots, from the owner's list (2026-12-29). Positions come from OpenStreetMap through
+ * `pnpm map:build`. Spots without one aren't on OpenStreetMap: an admin places them in
+ * /admin → Hotspots instead of us guessing.
+ */
+type Spot = {
+  slug: string;
+  name: string;
+  aliases: string[];
+  category: "food" | "outdoors" | "sports";
+  description: string;
+  mapX: number | null;
+  mapY: number | null;
+};
+const spot = (
+  category: Spot["category"],
+  slug: string,
+  name: string,
+  at: [number, number] | null,
+  aliases: string[] = [],
+): Spot => ({
+  slug,
+  name,
+  aliases,
+  category,
+  description:
+    category === "food"
+      ? "A place to eat and chill on campus."
+      : category === "sports"
+        ? "Open ground for games and practice."
+        : "An outdoor spot on campus.",
+  mapX: at?.[0] ?? null,
+  mapY: at?.[1] ?? null,
+});
+export const CAMPUS_SPOTS: Spot[] = [
+  spot("food", "ic-arena", "IC Arena", null),
+  spot("food", "hot-n-cold", "Hot N Cold", [655, 798], ["HNC"]),
+  spot("food", "techno", "Techno", null),
+  spot("food", "oc", "OC", [567, 174]),
+  spot("food", "sharma-dhaba", "Sharma Dhaba", [499, 198]),
+  spot("food", "chunnu-pan-shop", "Chunnu Pan Shop", null),
+  spot("food", "laxmi-canteen", "Laxmi Canteen", [359, 705], ["Laxmi"]),
+  spot("food", "nescafe", "Nescafé", null),
+  spot("food", "dominos", "Domino's", null),
+  spot("food", "chhotu-ka-dhaba", "Chhotu Ka Dhaba", [196, 412], ["Chotu Dhaba"]),
+  spot("food", "pahan", "Pahan", [242, 499], ["Pahan Dhaba"]),
+  spot("food", "h4-food-trucks", "H4 Food Trucks", [470, 618]),
+  spot("food", "turchi", "Turchi", null),
+  spot("outdoors", "upper-lawn", "Upper Lawn", [551, 696]),
+  spot("outdoors", "lower-lawn", "Lower Lawn", [513, 594]),
+  spot("outdoors", "riverside", "Riverside", null),
+  spot("outdoors", "ncc-ground", "NCC Ground", [676, 853]),
+  spot("outdoors", "shiv-mandir", "Shiv Mandir", [887, 729]),
+  spot("sports", "sports-ground", "Sports Ground", [202, 52]),
+  spot("outdoors", "campus-walk", "Campus Walk", null),
 ];

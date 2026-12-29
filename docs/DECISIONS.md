@@ -86,3 +86,12 @@ Engineering choices made within the spec. Product/owner decisions remain open ab
   - **Staff can't be banned** until their role is removed, and nobody can ban themselves.
   - **Survives deletion:** the ban list keeps the banned address after the account is deleted, or deleting would undo the ban. The privacy page says so. How long to keep it is an **owner/legal decision**; today it's kept until lifted.
   - Overturning an appeal or unsuspending is refused while a ban is active. Lift the ban first.
+- **Free right now (2026-12-29):** the owner asked for a "smoke-up / sutta buddy" feature: say you'll be at a canteen in 10 minutes and let people join. It's built as a **general** short-notice plan (take a break, chai, food, walk).
+  - **No tobacco or substance option.** `CLAUDE.md` and the community guidelines rule out substance-specific meetups. Changing that is a policy decision for the owner, with legal advice, because Indian law restricts selling tobacco near colleges and promoting it.
+  - **Rules:** starts in 5 to 30 minutes, disappears 45 minutes after it starts, one at a time per person, 8 a day, up to 8 people. There's no free text, so it needs no moderation.
+  - **Who sees it:** everyone in Hangouts, or friends only. The sheet says so before posting. It names a chosen public spot and never uses anyone's location.
+  - **Friends who use Hangouts get a notification** ("A friend is free right now", no name). It follows the Hangouts notification switch.
+- **Campus map and spots (2026-12-29):** the map is drawn from OpenStreetMap data (ODbL, credited on the map) by `pnpm map:build`, and ships with the app, so members' phones never contact a map provider.
+  - The 19 places from the owner's list plus Turchi are in `prisma/fixtures/catalog.ts` and are loaded by `pnpm db:catalog`.
+  - 12 were found on OpenStreetMap. "Sports Ground" is its "BIT Playground", and "H4 Food Trucks" is placed beside Hostel 4. **Owner to confirm.**
+  - IC Arena, Techno, Chunnu Pan Shop, Nescafé, Domino's, Turchi, Riverside and Campus Walk aren't on OpenStreetMap. They can be chosen, and an admin adds their pins in `/admin` → Hotspots. We don't guess positions.

@@ -9,10 +9,36 @@ import { Art } from "@/components/paper/sticker";
 import { Segmented } from "@/components/ui/segmented";
 import { ToggleChip } from "@/components/ui/chip";
 import { CampusMap, type Spot } from "@/components/hangouts/campus-map";
+import { RightNow } from "@/components/hangouts/right-now";
 import { HangoutCard, type HangoutCardData } from "@/components/hangouts/hangout-card";
 import { HANGOUT_CATEGORIES } from "@/lib/validation/domain";
 
+type Me = { modes: { mode: string; enabled: boolean; paused: boolean }[] };
+
 export default function HangoutsPage() {
+  const me = useQuery({ queryKey: ["me"], queryFn: () => api<Me>("/api/me") });
+  if (me.isLoading) return <LoadingList />;
+  const mode = me.data?.modes.find((m) => m.mode === "HANGOUTS");
+  if (me.data && (!mode?.enabled || mode.paused))
+    return (
+      <div>
+        <PageHeader title="Hangouts" />
+        <EmptyState
+          art={<Art name="pin" size={76} />}
+          title={mode?.enabled ? "Hangouts is paused" : "Hangouts is off"}
+          body="Turn it on in Settings to see plans on campus and put up your own. It's separate from dating and friends."
+          action={
+            <Link href="/settings" className={buttonClass("primary")}>
+              Open settings
+            </Link>
+          }
+        />
+      </div>
+    );
+  return <Board />;
+}
+
+function Board() {
   const [view, setView] = useState<"feed" | "map" | "mine">("feed");
   const [spot, setSpot] = useState<string | null>(null);
   const [cat, setCat] = useState<string | null>(null);
@@ -27,7 +53,9 @@ export default function HangoutsPage() {
   const all = useQuery({
     queryKey: ["hangouts", "all"],
     queryFn: () => api<{ items: HangoutCardData[] }>("/api/hangouts"),
-    enabled: view === "map",
+    enabled: view !== "mine",
+    // Plans for the next few minutes go stale quickly.
+    refetchInterval: 20_000,
   });
   const spots = useQuery({
     queryKey: ["hotspots"],
@@ -40,6 +68,8 @@ export default function HangoutsPage() {
     );
     return m;
   }, [all.data]);
+  // On the board, plans for right now have their own place at the top.
+  const board = (q.data?.items ?? []).filter((h) => view !== "feed" || !h.quick);
   return (
     <div>
       <PageHeader
@@ -66,6 +96,9 @@ export default function HangoutsPage() {
           ]}
         />
       </div>
+      {view === "feed" ? (
+        <RightNow items={all.data?.items ?? []} spots={spots.data?.items ?? []} />
+      ) : null}
       {view === "map" ? (
         <div className="px-3 pb-4">
           {spots.data ? (
@@ -91,22 +124,46 @@ export default function HangoutsPage() {
           ))}
         </div>
       ) : null}
-      {spot ? (
-        <p className="px-5 pb-2 text-sm font-medium">
-          At {spots.data?.items.find((s) => s.id === spot)?.name}
-        </p>
+      {view === "map" && spots.data ? (
+        <div
+          className="flex scrollbar-none gap-2 overflow-x-auto px-4 pb-5"
+          role="group"
+          aria-label="All spots"
+        >
+          {spots.data.items.map((s) => (
+            <ToggleChip
+              key={s.id}
+              selected={spot === s.id}
+              onClick={() => setSpot(spot === s.id ? null : s.id)}
+            >
+              {s.name}
+              {counts.get(s.id) ? <span className="tabular-nums">{counts.get(s.id)}</span> : null}
+            </ToggleChip>
+          ))}
+        </div>
+      ) : null}
+      {view === "map" && spot ? (
+        <h2 className="display px-5 pb-4 text-2xl">
+          {spots.data?.items.find((s) => s.id === spot)?.name}
+        </h2>
       ) : null}
       <div className="space-y-7 px-4 pb-6">
         {view === "map" && !spot ? (
-          <p className="text-ink-2 px-2 text-sm">Tap a spot to see what&apos;s happening there.</p>
+          <p className="text-ink-2 px-2 text-sm">Pick a spot to see what&apos;s happening there.</p>
         ) : q.isLoading ? (
           <LoadingList />
         ) : q.error ? (
           <ErrorState error={q.error} onRetry={() => q.refetch()} />
-        ) : !q.data?.items.length ? (
+        ) : !board.length ? (
           <EmptyState
             art={<Art name="pin" size={76} />}
-            title={view === "mine" ? "No plans yet" : "The board is empty"}
+            title={
+              view === "mine"
+                ? "No plans yet"
+                : view === "map"
+                  ? "Nothing here yet"
+                  : "The board is empty"
+            }
             body={
               view === "mine"
                 ? "Hangouts you host or join appear here."
@@ -119,7 +176,7 @@ export default function HangoutsPage() {
             }
           />
         ) : (
-          q.data.items.map((h) => <HangoutCard key={h.id} h={h} />)
+          board.map((h) => <HangoutCard key={h.id} h={h} />)
         )}
       </div>
     </div>

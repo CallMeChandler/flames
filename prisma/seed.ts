@@ -1,6 +1,6 @@
 /**
  * DEVELOPMENT SEED — synthetic data only. Every person is fictional, every photo is a generated
- * abstract graphic stamped "DEMO", and every hotspot is a fictional placeholder. Refuses to run
+ * abstract graphic stamped "DEMO", and hangouts are made up. Campus spots are the owner's list. Refuses to run
  * in production. Idempotent: safe to run repeatedly.
  */
 import "dotenv/config";
@@ -10,7 +10,7 @@ import path from "node:path";
 import sharp from "sharp";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
-import { DEMO_HOTSPOTS, INTERESTS, PROMPTS } from "./fixtures/catalog";
+import { CAMPUS_SPOTS, INTERESTS, PROMPTS } from "./fixtures/catalog";
 
 if (process.env.NODE_ENV === "production" || process.env.DEMO_MODE !== "true") {
   console.error("Refusing to seed: requires DEMO_MODE=true and NODE_ENV != production.");
@@ -88,16 +88,16 @@ async function main() {
       create: { slug, label, category },
       update: { label, category },
     });
-  for (const h of DEMO_HOTSPOTS)
-    await db.hotspot.upsert({
-      where: { slug: h.slug },
-      create: { ...h, isDemo: true },
-      update: { ...h, isDemo: true },
-    });
+  await db.hotspot.createMany({ data: CAMPUS_SPOTS, skipDuplicates: true });
+  // Made-up spots from before the campus list existed.
+  await db.hotspot.updateMany({ where: { isDemo: true }, data: { active: false } });
 
   const prompts = await db.promptDefinition.findMany();
   const interests = await db.interest.findMany();
-  const hotspots = await db.hotspot.findMany();
+  const hotspots = await db.hotspot.findMany({
+    where: { active: true },
+    orderBy: { slug: "asc" },
+  });
   const storageDir = path.resolve(".local/storage/photos");
   await mkdir(storageDir, { recursive: true });
 
@@ -262,28 +262,28 @@ async function main() {
         "Sunset chai + sketching",
         "Bring a notebook or don't. We'll sit on the steps and draw whatever looks good.",
         "creative",
-        0,
+        "lower-lawn",
         6,
       ],
       [
         "Evening badminton doubles",
         "Casual games, all levels welcome. Spare racquets available.",
         "sports",
-        3,
+        "sports-ground",
         4,
       ],
       [
         "Open mic warm-up",
         "Low-stakes jam before the weekend open mic. Instruments optional.",
         "music",
-        4,
+        "upper-lawn",
         10,
       ],
       [
-        "Library lawn study sprint",
+        "Study sprint",
         "Two 45-minute focus sessions with a snack break.",
         "study",
-        2,
+        "laxmi-canteen",
         8,
       ],
     ] as const;
@@ -293,7 +293,7 @@ async function main() {
       const h = await db.hangout.create({
         data: {
           hostId: host,
-          hotspotId: hotspots[hs]!.id,
+          hotspotId: hotspots.find((x) => x.slug === hs)!.id,
           title,
           description,
           category,
@@ -336,7 +336,7 @@ async function main() {
     }
   }
   console.info(
-    `Seeded ${people.length} synthetic demo members, ${DEMO_HOTSPOTS.length} demo hotspots, catalog, admin (${adminEmail}).`,
+    `Seeded ${people.length} synthetic demo members, ${CAMPUS_SPOTS.length} campus spots, catalog, admin (${adminEmail}).`,
   );
 }
 

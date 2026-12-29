@@ -160,6 +160,22 @@ export const HANGOUT_CATEGORIES = [
   { value: "other", label: "Something else" },
 ] as const;
 
+/** What someone who is free right now feels like doing. The notice is written from this. */
+export const QUICK_PLANS = [
+  {
+    value: "break",
+    label: "Take a break",
+    title: "Taking a break",
+    category: "other",
+    art: "wave",
+  },
+  { value: "chai", label: "Chai", title: "Chai break", category: "food", art: "chai" },
+  { value: "food", label: "Get food", title: "Getting food", category: "food", art: "pizza" },
+  { value: "walk", label: "Walk", title: "Going for a walk", category: "walk", art: "run" },
+] as const;
+export const QUICK_STARTS = [5, 10, 20, 30] as const;
+export const QUICK_LASTS_MINUTES = 45;
+
 export const REPORT_REASONS = [
   { value: "HARASSMENT", label: "Harassment or bullying" },
   { value: "IMPERSONATION", label: "Fake profile or impersonation" },

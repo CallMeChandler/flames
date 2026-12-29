@@ -11,6 +11,7 @@ import { EmptyState, ErrorState, LoadingList } from "@/components/ui/states";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/components/ui/cn";
 import { Bans } from "./bans";
+import { Hotspots } from "./hotspots";
 import { Personas } from "./personas";
 
 const TABS = [
@@ -722,115 +723,6 @@ function Appeals() {
           ))}
         </ul>
       )}
-    </>
-  );
-}
-
-function Hotspots() {
-  const toast = useToast();
-  const qc = useQueryClient();
-  const list = useQuery({
-    queryKey: ["hotspots"],
-    queryFn: () =>
-      api<{
-        items: {
-          id: string;
-          slug: string;
-          name: string;
-          category: string;
-          mapX: number;
-          mapY: number;
-          isDemo: boolean;
-        }[];
-      }>("/api/hotspots"),
-  });
-  const [f, setF] = useState({
-    slug: "",
-    name: "",
-    category: "food",
-    description: "",
-    mapX: 500,
-    mapY: 500,
-  });
-  async function save() {
-    try {
-      await api("/api/admin/hotspots", { body: { ...f, aliases: [], active: true } });
-      toast("Hotspot saved", "success");
-      qc.invalidateQueries({ queryKey: ["hotspots"] });
-    } catch (e) {
-      toast(e instanceof Error ? e.message : "Failed (admin only)", "error");
-    }
-  }
-  return (
-    <>
-      <H
-        title="Hotspots"
-        sub="Curated public places. Replace the demo placeholders with the real campus inventory (with photo rights)."
-      />
-      <ul className="mb-8 grid gap-2 md:grid-cols-2">
-        {list.data?.items.map((h) => (
-          <li key={h.id} className="bg-surface shadow-soft rounded-2xl p-3">
-            {h.name}{" "}
-            <span className="text-ink-3">
-              {h.category} ({h.mapX},{h.mapY})
-            </span>{" "}
-            {h.isDemo ? <DemoBadge /> : null}
-          </li>
-        ))}
-      </ul>
-      <div className="grid max-w-xl gap-3">
-        <Field label="Slug">
-          {(p) => (
-            <Input {...p} value={f.slug} onChange={(e) => setF({ ...f, slug: e.target.value })} />
-          )}
-        </Field>
-        <Field label="Name">
-          {(p) => (
-            <Input {...p} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
-          )}
-        </Field>
-        <Field label="Category">
-          {(p) => (
-            <Input
-              {...p}
-              value={f.category}
-              onChange={(e) => setF({ ...f, category: e.target.value })}
-            />
-          )}
-        </Field>
-        <Field label="Description">
-          {(p) => (
-            <Textarea
-              {...p}
-              value={f.description}
-              onChange={(e) => setF({ ...f, description: e.target.value })}
-            />
-          )}
-        </Field>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Map X (0–1000)">
-            {(p) => (
-              <Input
-                {...p}
-                type="number"
-                value={f.mapX}
-                onChange={(e) => setF({ ...f, mapX: Number(e.target.value) })}
-              />
-            )}
-          </Field>
-          <Field label="Map Y (0–1000)">
-            {(p) => (
-              <Input
-                {...p}
-                type="number"
-                value={f.mapY}
-                onChange={(e) => setF({ ...f, mapY: Number(e.target.value) })}
-              />
-            )}
-          </Field>
-        </div>
-        <Button onClick={save}>Save hotspot</Button>
-      </div>
     </>
   );
 }

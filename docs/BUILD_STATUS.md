@@ -18,7 +18,9 @@ Branch `feat/last-page`. Decisions and reasons are in `DECISIONS.md`.
 
 - **New look and interactions, replacing the 2026-12-07 deck:** profiles are pages on coloured paper; likes are stickers dragged onto a photo or answer; the page corner turns to the next person and can be turned back; incoming likes are folded notes; hangouts are notices with tear-off tabs; a match plays the FLAMES game. Light and dark.
 - **Bans:** `/admin` → Bans, by account ID or email address, never by IP. Tests: `tests/integration/bans.test.ts`, `tests/e2e/bans.spec.ts`.
-- **Migration:** `20261229094943_bans_and_stickers` (additive). It must be applied to a database **before** this version is deployed against it.
+- **Free right now:** short-notice plans at the top of Hangouts (see `DECISIONS.md`).
+- **Campus map:** drawn from OpenStreetMap, with the owner's list of spots. Admins place pins by clicking the map in `/admin` → Hotspots.
+- **Migrations:** `20261229094943_bans_and_stickers` and `20261229114500_quick_hangouts_and_map`. Apply both to a database **before** this version is deployed against it. Load the spots with `pnpm db:catalog` only **after** it's deployed, because the previous version can't read a spot without a pin.
 - **Bugs found while testing in a browser, and fixed:**
   - the sticker tray wasn't pinned to the screen;
   - letting go of a hangout tab early still sent the join request;

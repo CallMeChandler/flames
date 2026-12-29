@@ -7,7 +7,12 @@ import { assertMember } from "@/lib/authorization/actor";
 import { blockedIds, isBlockedEither } from "@/lib/authorization/blocks";
 import { notify } from "@/lib/notifications";
 import { enqueue, kickOutbox } from "@/lib/notifications/outbox";
-import { HANGOUT_CATEGORIES } from "@/lib/validation/domain";
+import {
+  HANGOUT_CATEGORIES,
+  QUICK_LASTS_MINUTES,
+  QUICK_PLANS,
+  QUICK_STARTS,
+} from "@/lib/validation/domain";
 import { miniProfiles } from "./profile-dto";
 import { moderateText } from "./spark";
 
@@ -81,6 +86,75 @@ export async function createHangout(hostId: string, raw: unknown) {
     });
     return { id: h.id };
   });
+}
+
+export const quickSchema = z.object({
+  plan: z.enum(QUICK_PLANS.map((p) => p.value) as [string, ...string[]]),
+  hotspotId: z.string().min(1),
+  inMinutes: z.union(QUICK_STARTS.map((m) => z.literal(m))),
+  capacity: z.number().int().min(2).max(8),
+  visibility: z.enum(["MEMBERS", "FRIENDS"]),
+});
+
+/**
+ * "Free now": a hangout that starts within half an hour and disappears by itself. There's no free
+ * text; the server writes the notice, so it can go up without moderation. One at a time per host.
+ */
+export async function createQuickHangout(hostId: string, raw: unknown) {
+  const input = quickSchema.parse(raw);
+  await assertMember(hostId, { mode: "HANGOUTS" });
+  await rateLimit(`hangout-quick:${hostId}`, 8, 86400);
+  const hotspot = await db.hotspot.findFirst({ where: { id: input.hotspotId, active: true } });
+  if (!hotspot) throw new AppError("VALIDATION", "Choose a listed campus spot");
+  const plan = QUICK_PLANS.find((p) => p.value === input.plan)!;
+  const blocked = await blockedIds(hostId);
+  const out = await db.$transaction(async (tx) => {
+    await lockKey(tx, `hangout-quick:${hostId}`);
+    const now = Date.now();
+    const live = await tx.hangout.count({
+      where: { hostId, quick: true, status: "OPEN", endsAt: { gt: new Date(now) } },
+    });
+    if (live) throw new AppError("CONFLICT", "You already have one up. Cancel it to post another.");
+    const startsAt = new Date(now + input.inMinutes * 60_000);
+    const h = await tx.hangout.create({
+      data: {
+        hostId,
+        hotspotId: hotspot.id,
+        title: plan.title,
+        description: `Meeting at ${hotspot.name}. Anyone is welcome to join.`,
+        category: plan.category,
+        startsAt,
+        endsAt: new Date(startsAt.getTime() + QUICK_LASTS_MINUTES * 60_000),
+        capacity: input.capacity,
+        joinPolicy: "OPEN",
+        visibility: input.visibility,
+        quick: true,
+        members: {
+          create: { userId: hostId, role: "HOST", status: "ACCEPTED", decidedAt: new Date() },
+        },
+      },
+    });
+    await tx.conversation.create({
+      data: { kind: "HANGOUT", hangoutId: h.id, members: { create: { userId: hostId } } },
+    });
+    // Friends hear about it, because nobody finds a ten-minute plan by accident.
+    const rows = await tx.friendship.findMany({
+      where: { status: "ACTIVE", OR: [{ userLowId: hostId }, { userHighId: hostId }] },
+      select: { userLowId: true, userHighId: true },
+      take: 100,
+    });
+    const friends = rows
+      .map((f) => (f.userLowId === hostId ? f.userHighId : f.userLowId))
+      .filter((id) => !blocked.has(id));
+    const listening = await tx.modePreference.findMany({
+      where: { userId: { in: friends }, mode: "HANGOUTS", enabled: true, paused: false },
+      select: { userId: true },
+    });
+    for (const f of listening) await notify(tx, f.userId, "FRIEND_FREE", h.id, `hquick:${h.id}`);
+    return { id: h.id };
+  });
+  kickOutbox();
+  return out;
 }
 
 /** Visibility: MEMBERS → any eligible Hangouts user; FRIENDS → host's active friends. Blocks hide both ways. */
@@ -164,6 +238,7 @@ function toCard(
     host: host ? { displayName: host.displayName, photoUrl: host.photoUrl } : null,
     isHost: h.hostId === userId,
     myStatus: mine?.status ?? null,
+    quick: h.quick,
     isDemo: h.isDemo,
   };
 }

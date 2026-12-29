@@ -381,6 +381,7 @@ enum NotificationType {
   FRIEND_REQUEST
   FRIEND_ACCEPTED
   HANGOUT_UPDATE
+  FRIEND_FREE
   CIRCLE_INVITE
   VERIFICATION_UPDATE
   SAFETY
@@ -877,8 +878,9 @@ model Hotspot {
   category           String
   description        String
   accessibilityNotes String?
-  mapX               Int // custom SVG map coordinates (0–1000), never user GPS
-  mapY               Int
+  /// Pin position on the drawn campus map (0–1000 on each axis), never user GPS. Null until placed.
+  mapX               Int?
+  mapY               Int?
   imageKey           String?
   active             Boolean          @default(true)
   isDemo             Boolean          @default(false)
@@ -904,6 +906,8 @@ model Hangout {
   joinPolicy        HangoutJoinPolicy  @default(OPEN)
   visibility        HangoutVisibility  @default(MEMBERS)
   status            HangoutStatus      @default(OPEN)
+  /// "Free now": put up in a few taps, starts within 30 minutes, gone 45 minutes later.
+  quick             Boolean            @default(false)
   isDemo            Boolean            @default(false)
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt

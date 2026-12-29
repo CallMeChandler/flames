@@ -462,8 +462,8 @@ export const hotspotSchema = z.object({
   category: z.string().min(2).max(30),
   description: z.string().min(10).max(400),
   accessibilityNotes: z.string().max(300).optional().nullable(),
-  mapX: z.number().int().min(0).max(1000),
-  mapY: z.number().int().min(0).max(1000),
+  mapX: z.number().int().min(0).max(1000).nullable(),
+  mapY: z.number().int().min(0).max(1000).nullable(),
   active: z.boolean().default(true),
 });
 
